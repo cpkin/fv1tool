@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Newton's Cloister: a free echo and reverb plugin built on real acoustics</title>
+<meta name="description" content="Newton's Cloister is a free VST3 plugin that builds echo, flutter and reverb from the real acoustics of a brick cloister. Download it or try it in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Newton's Cloister">
+<meta property="og:description" content="A free echo and reverb plugin built on real acoustics. Download it or try it in your browser.">
+<meta property="og:url" content="https://fv1tool.com/NewtonsCloister/">
+<meta property="og:image" content="https://fv1tool.com/NewtonsCloister/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://fv1tool.com/NewtonsCloister/og-image.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#050607;--panel:#0c0e11;--line:#262a30;--ink:#ece6dc;--mute:#9b968d;--warm:#ff9d5c;--cool:#cfe6ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Sans 3",system-ui,sans-serif}
+h1,h2{font-family:Cinzel,Georgia,serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,60px);letter-spacing:.02em;text-shadow:0 0 24px rgba(255,157,92,.35)}
+h2{font-size:clamp(20px,2.6vw,26px);margin-bottom:10px}
+a{color:var(--warm)}
+.wrap{max-width:980px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
+.back{font-size:15px;text-decoration:none;color:var(--mute)}
+.back:hover{color:var(--warm)}
+.lede{font-size:clamp(18px,2.2vw,21px);color:var(--ink);max-width:60ch;margin:14px 0 0}
+.hero{margin:28px 0 0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#030405}
+.hero img{display:block;width:100%;height:auto}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 8px}
+.btn{display:inline-flex;flex-direction:column;justify-content:center;min-height:56px;padding:10px 20px;border-radius:10px;border:1px solid var(--warm);text-decoration:none;color:var(--ink);background:transparent;font-weight:600}
+.btn small{font-weight:400;color:var(--mute);font-size:13px}
+.btn.primary{background:var(--warm);color:#140b04;box-shadow:0 0 22px rgba(255,157,92,.35)}
+.btn.primary small{color:#4a2a12}
+.btn.off,.btn.primary.off{border-color:var(--line);color:var(--mute);background:transparent;box-shadow:none;pointer-events:none}
+.btn.off small{color:var(--mute)}
+.btn:not(.off):hover{box-shadow:0 0 22px rgba(255,157,92,.45)}
+.ver{font-size:14px;color:var(--mute);margin:0}
+section{border-top:1px solid var(--line);margin-top:40px;padding-top:28px}
+p{margin:0 0 12px;max-width:68ch}
+ol{margin:0 0 12px;padding-left:22px;max-width:68ch}
+li{margin:0 0 8px}
+code{font:14px/1.5 ui-monospace,Menlo,monospace;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1px 6px;word-break:break-all}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;margin:6px 0 12px}
+pre code{border:0;padding:0;background:none;word-break:normal}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px}
+.note{color:var(--mute);font-size:15px}
+footer{border-top:1px solid var(--line);margin-top:48px;padding-top:20px;color:var(--mute);font-size:15px}
+</style>
+</head>
+<body>
+<main class="wrap">
+<a class="back" href="/">&larr; FV1Tool</a>
+<h1 style="margin-top:14px">Newton's Cloister</h1>
+<p class="lede">A free echo and reverb plugin built on real acoustics. Add walls to a brick cloister one at a time and hear slapback, flutter, comb filtering and reverb grow out of the geometry.</p>
+
+<div class="hero"><img src="/NewtonsCloister/cloister.jpg" width="1812" height="824" alt="Glowing line drawing of a long brick cloister with arched openings along one side"></div>
+
+<div class="actions">
+<a class="btn primary off" id="mac" href="https://github.com/cpkin/newtons-cloister/releases">Mac: coming soon<small>VST3 · macOS 12 or later</small></a>
+<a class="btn off" id="win" href="https://github.com/cpkin/newtons-cloister/releases">Windows: coming soon<small>VST3 · Windows 10 or 11</small></a>
+<a class="btn" href="/NewtonsCloister/demo.html">Try it in your browser<small>No install needed</small></a>
+</div>
+<p class="ver" id="ver">Free download. Made for Ableton Live; other VST3 hosts should work but haven't been tested.</p>
+
+<section>
+<h2>Where the name comes from</h2>
+<p>Isaac Newton is said to have estimated the speed of sound by stamping in the cloister of Nevile's Court at Trinity College, Cambridge, and timing the echo off the far wall. The plugin recreates a corridor like that one: brick walls and ceiling, a stone floor and a row of arches you can open or close.</p>
+<p>Every echo is calculated from where the walls are. Turn on the end wall and you get a single slapback; close both side walls and the sound flutters between them; close everything and it blooms into reverb. You can set the end wall anywhere from under a metre to more than two and a half kilometres away, or lock it to your song's tempo.</p>
+</section>
+
+<section class="cols">
+<div>
+<h2>Install on a Mac</h2>
+<ol>
+<li>Download and open <code>NewtonsCloister-mac.zip</code>.</li>
+<li>In Finder choose Go &gt; Go to Folder, paste <code>~/Library/Audio/Plug-Ins/VST3</code> and drag <code>NewtonsCloister.vst3</code> into it.</li>
+<li>The plugin isn't signed by Apple, so macOS blocks it at first. Open Terminal and paste this line to unblock it:
+<pre><code>xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/NewtonsCloister.vst3</code></pre></li>
+<li>In Ableton Live open Settings &gt; Plug-Ins, turn on Use VST3 Plug-In System Folders and click Rescan.</li>
+</ol>
+<p class="note"><a href="https://github.com/cpkin/newtons-cloister#install-on-a-mac">Full instructions and troubleshooting</a></p>
+</div>
+<div>
+<h2>Windows</h2>
+<p>The Windows version is untested so far. If you try it, I'd love to hear how it goes, good or bad.</p>
+<ol>
+<li>Download <code>NewtonsCloister-windows.zip</code>, right-click it, choose Properties and tick Unblock if it's shown.</li>
+<li>Copy <code>NewtonsCloister.vst3</code> into <code>C:\Program Files\Common Files\VST3</code>.</li>
+<li>In Ableton Live open Settings &gt; Plug-Ins and click Rescan.</li>
+</ol>
+<p class="note"><a href="https://github.com/cpkin/newtons-cloister#install-on-windows">Full instructions</a></p>
+</div>
+</section>
+
+<section>
+<h2>Feedback</h2>
+<p>Found a bug, tested it on Windows or have an idea? <a href="https://github.com/cpkin/newtons-cloister/issues/new/choose">Open an issue on GitHub</a>.</p>
+</section>
+
+<section>
+<h2>Terms</h2>
+<p>Newton's Cloister is free to use, including in music you sell. Please don't resell it or host the download anywhere else; link to this page instead. It comes with no warranty. If you like it, take me out for a coffee.</p>
+<p class="note"><a href="https://github.com/cpkin/newtons-cloister/blob/main/LICENSE.md">Full terms</a></p>
+</section>
+
+<footer>Made by Clay Pipkin. More projects at <a href="/">fv1tool.com</a>.</footer>
+</main>
+<script>
+// Download buttons follow the latest GitHub release: a button turns on as soon as
+// a release includes its file, so publishing a release is the only update needed.
+(async () => {
+  const set = (id, url, label) => { const a = document.getElementById(id); a.href = url; a.classList.remove('off'); a.firstChild.textContent = label }
+  try {
+    const r = await fetch('https://api.github.com/repos/cpkin/newtons-cloister/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+    if (!r.ok) return
+    const rel = await r.json(), find = n => (rel.assets || []).find(a => a.name === n)
+    const mac = find('NewtonsCloister-mac.zip'), win = find('NewtonsCloister-windows.zip')
+    if (mac) set('mac', mac.browser_download_url, 'Download for Mac')
+    if (win) set('win', win.browser_download_url, 'Download for Windows (untested)')
+    if (mac || win) document.getElementById('ver').innerHTML = `Version ${rel.tag_name.replace(/^v/, '')} &middot; <a href="${rel.html_url}">release notes</a> &middot; Made for Ableton Live; other VST3 hosts should work but haven't been tested.`
+  } catch (e) { /* offline or rate-limited: buttons stay as they are */ }
+})()
+</script>
+</body>
+</html>

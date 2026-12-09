@@ -76,3 +76,7 @@ The full reference is at [`docs/fv1-development-guide.md`](docs/fv1-development-
 ## License
 
 MIT
+
+## Licensing note
+
+FV1Tool is MIT licensed (see `LICENSE`). The `public/NewtonsCloister/` folder is not: it holds the download page and a compiled browser demo for Newton's Cloister, a separate project that is copyright Clay Pipkin, all rights reserved (see `public/NewtonsCloister/LICENSE.md`).

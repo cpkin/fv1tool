@@ -115,6 +115,14 @@ export default function SideDrawer({ isOpen, onClose }: SideDrawerProps) {
             </div>
           </section>
 
+          {/* More projects */}
+          <section className="drawer-section">
+            <h3 className="drawer-section-title">More projects by Clay</h3>
+            <ul className="drawer-links">
+              <li><a href="/NewtonsCloister/">Newton's Cloister</a>: a free echo and reverb plugin built on real acoustics</li>
+            </ul>
+          </section>
+
           {/* Acknowledgements */}
           <section className="drawer-section">
             <h3 className="drawer-section-title">Acknowledgements</h3>

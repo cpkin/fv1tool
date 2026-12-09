@@ -1,3 +1,10 @@
 {
-  "framework": "vite"
+  "framework": "vite",
+  "redirects": [
+    { "source": "/newtonscloister", "destination": "/NewtonsCloister/", "permanent": true },
+    { "source": "/newtonscloister/", "destination": "/NewtonsCloister/", "permanent": true }
+  ],
+  "rewrites": [
+    { "source": "/NewtonsCloister", "destination": "/NewtonsCloister/index.html" }
+  ]
 }
