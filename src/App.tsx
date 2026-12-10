@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo, useCallback } from 'react'
 import { Analytics } from '@vercel/analytics/react'
+import { SpeedInsights } from '@vercel/speed-insights/react'
 import SpinEditor from './editor/SpinEditor'
 import { useValidationStore } from './store/validationStore'
 import { useAudioStore } from './store/audioStore'
@@ -146,6 +147,7 @@ function App() {
   return (
     <>
       <Analytics />
+      <SpeedInsights />
       <FidelityModal />
       <div className={`app ${darkMode ? 'dark' : 'light'}`}>
         {/* Compact header */}
