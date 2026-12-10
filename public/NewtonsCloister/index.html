@@ -72,6 +72,10 @@ h2{font:400 clamp(30px,3.6vw,44px)/1.1 var(--serif);letter-spacing:-.01em;margin
 .frame{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#050607;height:760px}
 .frame iframe{display:block;border:0;width:100%;height:760px;transform-origin:0 0}
 .note{font-size:15px;color:var(--mute);margin:14px 0 0}
+/* The demo gets more width than the text, so the Analysis drawer can sit beside the controls as in the plugin. */
+.wide{max-width:1480px;margin:0 auto;padding:0 clamp(12px,2vw,32px)}
+section.block>.wide{padding-bottom:clamp(48px,7vw,88px)}
+section.block>.wrap:has(+.wide){padding-bottom:0}
 
 .story p{color:var(--mute);max-width:40em;margin:0}
 .story p+p{margin-top:1em}
@@ -139,6 +143,7 @@ footer .wrap{padding-top:40px;padding-bottom:48px}
 <section class="block" id="demo"><div class="wrap">
 <span class="eyebrow mono">Browser demo</span>
 <h2>Explore the full demo</h2>
+</div><div class="wide">
 <div class="frame" id="frame"><iframe src="/NewtonsCloister/demo.html" title="Newton’s Cloister browser demo: the plugin’s window running in your browser" loading="lazy"></iframe></div>
 <p class="note">The plugin’s own window, running in your browser. Pick a preset, open or close the walls and press Clap. Greyed-out controls work in the plugin only. <a href="/NewtonsCloister/demo.html">Open full screen</a></p>
 </div></section>
@@ -269,13 +274,20 @@ footer .wrap{padding-top:40px;padding-bottom:48px}
 })();
 
 // ---------------------------------------------------------------- the full demo
-// It keeps the plugin's layout: below 900 px it is drawn at 1100 x 760 and scaled down to fit.
+// The plugin's window opens 1100 px wide, and opening Analysis widens it by the drawer (560 px plus
+// its 7 px divider) so the drawer sits beside the controls without squeezing them. The demo does the
+// same: it is laid out 1100 px wide, or 1667 px while Analysis is open, and scaled down to fit.
 (() => {
   const box = document.getElementById('frame'), fr = box.querySelector('iframe')
-  const fit = () => { const w = box.clientWidth
-    if (w >= 900) { fr.style.width = '100%'; fr.style.transform = ''; box.style.height = '760px' }
-    else { const s = w / 1100; fr.style.width = '1100px'; fr.style.transform = `scale(${s})`; box.style.height = Math.round(760 * s) + 'px' } }
+  let drawerOpen = false
+  const fit = () => { const w = box.clientWidth, MIN = drawerOpen ? 1667 : 1100
+    if (w >= MIN) { fr.style.width = '100%'; fr.style.transform = ''; box.style.height = '760px' }
+    else { const s = w / MIN; fr.style.width = MIN + 'px'; fr.style.transform = `scale(${s})`; box.style.height = Math.round(760 * s) + 'px' } }
   fit(); new ResizeObserver(fit).observe(box)
+  fr.addEventListener('load', () => { try {
+    const shell = fr.contentDocument.getElementById('shell')
+    new MutationObserver(() => { const open = shell.classList.contains('open'); if (open !== drawerOpen) { drawerOpen = open; fit() } }).observe(shell, { attributes: true, attributeFilter: ['class'] })
+  } catch (e) { /* not reachable: keep the closed layout */ } })
 })();
 
 // ---------------------------------------------------------------- downloads
