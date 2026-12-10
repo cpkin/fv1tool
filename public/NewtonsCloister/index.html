@@ -25,28 +25,26 @@ html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
 a{color:var(--ink);text-decoration-color:var(--line2);text-underline-offset:3px}
 a:hover{text-decoration-color:var(--amber)}
-.wrap{max-width:1160px;margin:0 auto;padding:0 clamp(20px,5vw,64px)}
+.wrap{max-width:1400px;margin:0 auto;padding:0 clamp(20px,5.6vw,84px)}
 .mono{font-family:var(--mono);font-size:13px;letter-spacing:.04em;color:var(--mute)}
 
 /* Header */
 .nav{border-bottom:1px solid var(--line)}
-.nav .wrap{display:flex;align-items:baseline;gap:18px;padding-top:22px;padding-bottom:20px}
-.nav .who{font:400 22px/1 var(--serif);color:var(--ink);text-decoration:none}
-.nav .sep{color:var(--dim)}
-.nav .crumb{font:400 18px/1 var(--serif);color:var(--mute);text-decoration:none}
+.nav .wrap{display:flex;align-items:baseline;gap:clamp(14px,2vw,30px);padding-top:clamp(18px,2.3vw,34px);padding-bottom:clamp(16px,2.1vw,32px)}
+.nav .who{font:400 clamp(20px,2vw,30px)/1 var(--serif);color:var(--ink);text-decoration:none}
+.nav .sep{font:400 clamp(17px,1.7vw,26px)/1 var(--serif);color:var(--dim)}
+.nav .crumb{font:400 clamp(17px,1.7vw,26px)/1 var(--serif);color:var(--mute);text-decoration:none}
 .nav .crumb:hover,.nav .who:hover{color:var(--ink)}
-.nav .right{margin-left:auto;font-size:15px;color:var(--mute);text-decoration:none}
-.nav .right:hover{color:var(--ink)}
 
 /* Hero */
-.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,72px);align-items:center;padding-top:clamp(40px,7vw,96px);padding-bottom:clamp(40px,7vw,96px)}
-h1{font:400 clamp(56px,8.4vw,112px)/.98 var(--serif);letter-spacing:-.015em;margin:0;color:var(--ink)}
-.sub{font-size:clamp(18px,1.9vw,22px);line-height:1.45;color:var(--mute);margin:24px 0 0;max-width:24em}
-.acts{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin-top:32px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,4fr);gap:clamp(28px,4vw,64px);align-items:center;padding-top:clamp(36px,6vw,96px);padding-bottom:clamp(36px,4.5vw,72px)}
+h1{font:400 clamp(52px,7.2vw,116px)/.96 var(--serif);letter-spacing:-.02em;margin:0;color:var(--ink)}
+.sub{font-size:clamp(18px,1.9vw,30px);line-height:1.45;color:#cfc8bc;margin:clamp(20px,2.6vw,40px) 0 0;max-width:19em}
+.acts{margin-top:clamp(24px,3vw,46px)}
 .btn{display:inline-flex;align-items:center;gap:12px;min-height:52px;padding:0 24px;border-radius:6px;border:1px solid transparent;font:500 18px/1 var(--sans);text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
-.btn.play{background:var(--amber);color:var(--amber-ink)}
+.btn.play{background:var(--amber);color:var(--amber-ink);min-height:clamp(52px,5.9vw,90px);padding:0 clamp(22px,2.4vw,38px);font-size:clamp(17px,1.9vw,29px);gap:clamp(12px,1.6vw,26px)}
 .btn.play:hover{background:#f7c39c}
-.btn.play svg{width:14px;height:14px;fill:currentColor}
+.btn.play svg{width:.62em;height:.62em;fill:currentColor}
 .btn.play[aria-busy=true]{opacity:.75;cursor:progress}
 .link{color:var(--mute);font-size:16px;text-decoration:none;border-bottom:1px solid var(--line2);padding-bottom:2px}
 .link:hover{color:var(--ink);border-color:var(--ink)}
@@ -56,12 +54,12 @@ h1{font:400 clamp(56px,8.4vw,112px)/.98 var(--serif);letter-spacing:-.015em;marg
 .art .stroke{fill:none;stroke:var(--copper);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
 .art .thin{fill:none;stroke:var(--copper2);stroke-width:1;stroke-linejoin:round}
 .art .path{fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:2 7;stroke-linecap:round;opacity:.7}
-.art .end{transition:stroke .12s,stroke-width .12s}
+.art .end{stroke:var(--copper2);stroke-width:1;transition:stroke .12s,stroke-width .12s}
 .art .end.lit{stroke:var(--amber);stroke-width:2.4}
 .art .ear{fill:var(--ink)}
 .art .ring{fill:none;stroke:var(--amber);stroke-width:1.5;opacity:0}
 .art .wave{fill:var(--amber);opacity:0}
-.capbar{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--line2);margin-top:14px;padding-top:14px}
+.capbar{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--line2);margin-top:clamp(10px,1.2vw,18px);padding-top:clamp(12px,1.6vw,24px);font-size:clamp(13px,1.45vw,22px);color:#cfc8bc}
 .capbar span{transition:color .15s}
 .capbar .lit{color:var(--amber)}
 
@@ -117,7 +115,6 @@ footer .wrap{padding-top:40px;padding-bottom:48px}
 
 <nav class="nav" aria-label="Site"><div class="wrap">
 <a class="who" href="/">Clay Pipkin</a><span class="sep">/</span><a class="crumb" href="/">Audio tools</a>
-<a class="right" href="#download">Download</a>
 </div></nav>
 
 <header class="hero"><div class="wrap">
@@ -126,9 +123,7 @@ footer .wrap{padding-top:40px;padding-bottom:48px}
 <p class="sub">Clap once in a brick cloister. Move the far wall and hear the echo return.</p>
 <div class="acts">
 <button class="btn play" id="hear" type="button"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 1.2v11.6L12.6 7z"/></svg>Hear the echo</button>
-<a class="link" href="#demo">Explore the full demo</a>
 </div>
-<p class="meta mono">Free VST3 plugin · Mac and Windows</p>
 </div>
 <figure class="art" style="margin:0">
 <svg id="art" viewBox="0 0 760 420" role="img" aria-label="Line drawing of a brick cloister with arches along one side; a dot marks the listener at the near end"></svg>
@@ -215,6 +210,7 @@ footer .wrap{padding-top:40px;padding-bottom:48px}
   line([[0, W, 0], [L, W, 0]], 'thin')
   line([[0, 0, 0], [0, W, 0], [0, W, H], [0, 0, H]], 'thin')
   line([[0, W, H], [L, W, H]], 'thin')
+  for (const v of [W / 3, 2 * W / 3]) line([[0, v, 0], [L, v, 0]], 'thin')
   // The arcade wall
   line([[0, 0, H], [L, 0, H]], 'stroke'); line([[0, 0, H - 0.18], [L, 0, H - 0.18]], 'stroke')
   line([[0, 0, 0], [L, 0, 0]], 'stroke'); line([[0, 0, 0], [0, 0, H]], 'stroke')
