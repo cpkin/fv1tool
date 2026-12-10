@@ -180,8 +180,8 @@ footer .wrap{padding-top:40px;padding-bottom:48px}
 
 <section class="block story"><div class="wrap">
 <h2>Where the name comes from</h2>
-<p>In the Principia, Isaac Newton worked out how fast sound should travel through air. To check his figure, he went into a 63-metre cloister at Trinity College, Cambridge, stamped his foot and timed the echo against a swinging pendulum. The two numbers didn’t quite agree, and in later editions he adjusted his figures.</p>
-<p>Newton’s Cloister rebuilds that corridor: brick walls, a stone floor and a row of arches you can open or close. <a href="https://spark.iop.org/newtons-experimental-fudges">The story, from the Institute of Physics</a></p>
+<p>Isaac Newton worked out how fast sound should travel through air. To validate his work, he went into a cloister at Trinity College, Cambridge, stamped his foot and timed the echo against a swinging pendulum.</p>
+<p>Newton’s Cloister rebuilds that 63 meter corridor: brick walls, a stone floor and a row of arches you can open or close. <a href="https://spark.iop.org/newtons-experimental-fudges">The story, from the Institute of Physics</a></p>
 </div></section>
 
 <footer><div class="wrap">
@@ -224,7 +224,8 @@ footer .wrap{padding-top:40px;padding-bottom:48px}
   // The end wall, which lights when the clap reaches it
   const end = line([[L, 0, 0], [L, W, 0], [L, W, H], [L, 0, H], [L, 0, 0]], 'stroke end')
   // The listener and the echo path along the floor
-  const ear = [0.9, 1.9, 0], far = [L - 0.05, 1.9, 0]
+  const EAR = 1.52, ear = [0.9, W / 2, EAR], far = [L - 0.05, W / 2, EAR]
+  line([[ear[0], ear[1], 0], ear], 'thin')
   line([ear, far], 'path')
   const [ex, ey] = P(...ear), [fx, fy] = P(...far)
   const ring = add('circle', { cx: ex, cy: ey, r: 6, class: 'ring' })
