@@ -41,7 +41,8 @@ a:hover{text-decoration-color:var(--amber)}
 .art{max-width:520px;justify-self:end;width:100%}
 h1{font:400 clamp(42px,5vw,68px)/.98 var(--serif);letter-spacing:-.02em;margin:0;color:var(--ink)}
 .sub{font-size:clamp(17px,1.4vw,19px);line-height:1.5;color:#cfc8bc;margin:18px 0 0;max-width:22em}
-.acts{margin-top:18px}
+.acts{margin-top:18px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px}
+.kicker{margin:0 0 14px}
 .btn{display:inline-flex;align-items:center;gap:12px;min-height:52px;padding:0 24px;border-radius:6px;border:1px solid transparent;font:500 18px/1 var(--sans);text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
 .btn.play{background:var(--amber);color:var(--amber-ink);min-height:41px;padding:0 19px;font-size:15px;gap:10px}
 .btn.play:hover{background:#f7c39c}
@@ -134,10 +135,12 @@ footer .wrap{padding-top:40px;padding-bottom:48px}
 
 <header class="hero"><div class="wrap">
 <div>
+<p class="kicker mono">Free delay &amp; reverb plugin · VST3</p>
 <h1>Newton’s<br>Cloister</h1>
 <p class="sub">Clap once in a brick cloister.</p>
 <div class="acts">
 <button class="btn play" id="hear" type="button"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 1.2v11.6L12.6 7z"/></svg>Hear the echo</button>
+<a class="link" href="#download">Download &darr;</a>
 </div>
 </div>
 <figure class="art" style="margin:0">
