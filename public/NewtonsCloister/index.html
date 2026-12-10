@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Newton’s Cloister: a free delay and reverb plugin built on room acoustics</title>
-<meta name="description" content="Newton’s Cloister is a free VST3 delay and reverb plugin built on room acoustics. Hear it in your browser, then download it for Mac or Windows.">
+<meta name="description" content="Clap once in a brick cloister and hear the echo return. Newton’s Cloister is a free VST3 delay and reverb plugin built on room acoustics, for Mac and Windows.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Newton’s Cloister">
-<meta property="og:description" content="A free delay and reverb plugin built on room acoustics. Hear it in your browser.">
+<meta property="og:description" content="Clap once in a brick cloister and hear the echo return. A free delay and reverb plugin built on room acoustics.">
 <meta property="og:url" content="https://fv1tool.com/NewtonsCloister/">
 <meta property="og:image" content="https://fv1tool.com/NewtonsCloister/og-image.jpg">
 <meta property="og:image:width" content="1200">
@@ -15,107 +15,153 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://fv1tool.com/NewtonsCloister/og-image.jpg">
 <style>
-:root{color-scheme:dark;--bg:#050607;--art:#030405;--panel:#0c0e11;--line:#262a30;--ink:#ece6dc;--mute:#9b968d;--warm:#ff9d5c}
+:root{color-scheme:dark;
+  --bg:#121211;--raise:#181816;--line:#34312c;--line2:#4a4540;
+  --ink:#efe9df;--mute:#a8a196;--dim:#77716a;
+  --copper:#d39a6a;--copper2:#8f6a50;--amber:#f2b283;--amber-ink:#1d140c;
+  --serif:Georgia,"Times New Roman",serif;--sans:"Helvetica Neue",Helvetica,Arial,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Helvetica Neue",Helvetica,Arial,sans-serif}
-h1,h2,.story p{font-family:Georgia,"Times New Roman",serif}
-h1,h2{font-weight:600;line-height:1.08;margin:0;text-wrap:balance}
-a{color:var(--warm)}
-.wrap{max-width:980px;margin:0 auto;padding:0 max(4vw,16px)}
-.wide{max-width:1240px;margin:0 auto;padding:0 max(2vw,8px)}
-.top{display:flex;justify-content:space-between;gap:16px;padding-top:20px;font-size:15px}
-.top a{color:var(--mute);text-decoration:none}.top a:hover{color:var(--warm)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--ink);text-decoration-color:var(--line2);text-underline-offset:3px}
+a:hover{text-decoration-color:var(--amber)}
+.wrap{max-width:1160px;margin:0 auto;padding:0 clamp(20px,5vw,64px)}
+.mono{font-family:var(--mono);font-size:13px;letter-spacing:.04em;color:var(--mute)}
 
-/* Hero: the cloister is the artwork */
-.hero{padding-top:clamp(18px,4vw,40px)}
-h1{font-size:clamp(44px,8.5vw,96px);color:var(--ink);letter-spacing:0}
-.lede{font-size:clamp(18px,2.2vw,21px);color:var(--mute);max-width:52ch;margin:12px 0 0}
-.art{position:relative;margin-top:clamp(16px,3vw,28px);background:var(--art);border-radius:14px;overflow:hidden;height:clamp(240px,46vw,560px)}
-/* The drawing's own caption line sits at its bottom edge; the frame trims it so this page's caption can speak instead. */
-.art iframe{display:block;border:0;width:100%;height:calc(100% + 30px)}
-.artbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:14px}
-.cap{margin-left:auto;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums;letter-spacing:.02em}
-.cap b{font-weight:400;color:var(--ink);transition:color .15s}
-.cap.lit b.echo{color:var(--warm)}
+/* Header */
+.nav{border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:baseline;gap:18px;padding-top:22px;padding-bottom:20px}
+.nav .who{font:400 22px/1 var(--serif);color:var(--ink);text-decoration:none}
+.nav .sep{color:var(--dim)}
+.nav .crumb{font:400 18px/1 var(--serif);color:var(--mute);text-decoration:none}
+.nav .crumb:hover,.nav .who:hover{color:var(--ink)}
+.nav .right{margin-left:auto;font-size:15px;color:var(--mute);text-decoration:none}
+.nav .right:hover{color:var(--ink)}
 
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 22px;border-radius:10px;border:1px solid var(--warm);text-decoration:none;color:var(--ink);background:transparent;font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;cursor:pointer}
-.btn.primary{background:var(--warm);color:#140b04}
-.btn.quiet{border-color:var(--line);color:var(--mute);font-weight:400}
-.btn:hover{box-shadow:0 0 18px rgba(255,157,92,.35)}.btn.quiet:hover{color:var(--ink);box-shadow:none;border-color:var(--mute)}
-.btn.off{border-color:var(--line);color:var(--mute);background:transparent;pointer-events:none}
+/* Hero */
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,72px);align-items:center;padding-top:clamp(40px,7vw,96px);padding-bottom:clamp(40px,7vw,96px)}
+h1{font:400 clamp(56px,8.4vw,112px)/.98 var(--serif);letter-spacing:-.015em;margin:0;color:var(--ink)}
+.sub{font-size:clamp(18px,1.9vw,22px);line-height:1.45;color:var(--mute);margin:24px 0 0;max-width:24em}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin-top:32px}
+.btn{display:inline-flex;align-items:center;gap:12px;min-height:52px;padding:0 24px;border-radius:6px;border:1px solid transparent;font:500 18px/1 var(--sans);text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.btn.play{background:var(--amber);color:var(--amber-ink)}
+.btn.play:hover{background:#f7c39c}
+.btn.play svg{width:14px;height:14px;fill:currentColor}
+.btn.play[aria-busy=true]{opacity:.75;cursor:progress}
+.link{color:var(--mute);font-size:16px;text-decoration:none;border-bottom:1px solid var(--line2);padding-bottom:2px}
+.link:hover{color:var(--ink);border-color:var(--ink)}
+.meta{margin-top:22px}
 
-/* The full demo */
-.demo{margin-top:clamp(48px,7vw,80px)}
-.demo h2,.dl h2{font-size:clamp(22px,2.6vw,28px);margin:0 0 12px}
-.frame{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg);height:760px}
+.art svg{display:block;width:100%;height:auto;overflow:visible}
+.art .stroke{fill:none;stroke:var(--copper);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.art .thin{fill:none;stroke:var(--copper2);stroke-width:1;stroke-linejoin:round}
+.art .path{fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:2 7;stroke-linecap:round;opacity:.7}
+.art .end{transition:stroke .12s,stroke-width .12s}
+.art .end.lit{stroke:var(--amber);stroke-width:2.4}
+.art .ear{fill:var(--ink)}
+.art .ring{fill:none;stroke:var(--amber);stroke-width:1.5;opacity:0}
+.art .wave{fill:var(--amber);opacity:0}
+.capbar{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--line2);margin-top:14px;padding-top:14px}
+.capbar span{transition:color .15s}
+.capbar .lit{color:var(--amber)}
+
+/* Sections */
+section.block{border-top:1px solid var(--line)}
+section.block>.wrap{padding-top:clamp(48px,7vw,88px);padding-bottom:clamp(48px,7vw,88px)}
+.eyebrow{display:block;margin-bottom:14px}
+h2{font:400 clamp(30px,3.6vw,44px)/1.1 var(--serif);letter-spacing:-.01em;margin:0 0 20px}
+.frame{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#050607;height:760px}
 .frame iframe{display:block;border:0;width:100%;height:760px;transform-origin:0 0}
-.democap{font-size:14px;color:var(--mute);margin:8px 2px 0}
+.note{font-size:15px;color:var(--mute);margin:14px 0 0}
 
-/* The story */
-.story{margin-top:clamp(56px,8vw,96px)}
-.story p{font-size:clamp(20px,2.4vw,25px);line-height:1.55;max-width:34em;margin:0;color:var(--ink)}
-.story p+p{margin-top:.8em;color:var(--mute);font-size:clamp(17px,2vw,20px)}
+.story p{font:400 clamp(21px,2.3vw,27px)/1.55 var(--serif);max-width:32em;margin:0}
+.story p+p{margin-top:1em;font-size:clamp(18px,1.9vw,21px);color:var(--mute)}
 
-/* Download */
-.dl{margin-top:clamp(56px,8vw,96px);border-top:1px solid var(--line);padding-top:clamp(28px,4vw,40px)}
-.ver{font-size:15px;color:var(--mute);margin:0 0 18px}
-.builds{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
-.build{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--panel)}
-.build .btn{width:100%}
-.req{font-size:14px;color:var(--mute);margin:8px 0 4px}
-details{margin-top:6px}
-summary{cursor:pointer;color:var(--warm);font-size:15px;padding:4px 0}
-ol{margin:8px 0 0;padding-left:20px}
-li{margin:0 0 8px;font-size:15px}
-code{font:13px/1.5 ui-monospace,Menlo,monospace;background:#000;border:1px solid var(--line);border-radius:6px;padding:1px 5px;word-break:break-all}
-pre{background:#000;border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;margin:6px 0}
+.dl .ver{color:var(--mute);font-size:16px;margin:-6px 0 28px}
+.builds{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.build{border:1px solid var(--line);border-radius:8px;padding:24px;background:var(--raise)}
+.build h3{font:400 24px/1.2 var(--serif);margin:0 0 6px}
+.build .req{color:var(--mute);font-size:15px;margin:0 0 20px}
+.btn.get{width:100%;justify-content:center;background:var(--amber);color:var(--amber-ink)}
+.btn.get:hover{background:#f7c39c}
+.btn.get.alt{background:transparent;color:var(--ink);border-color:var(--line2)}
+.btn.get.alt:hover{border-color:var(--ink)}
+.btn.off{background:transparent;color:var(--dim);border-color:var(--line);pointer-events:none}
+details{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;font-size:15px;color:var(--ink)}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font:400 20px/1 var(--sans);color:var(--mute)}
+details[open] summary::after{content:"\2013"}
+ol{margin:14px 0 0;padding-left:20px;color:var(--mute);font-size:15px}
+li{margin:0 0 10px}li::marker{color:var(--dim)}
+code{font-family:var(--mono);font-size:13px;color:var(--ink);background:#0c0c0b;border:1px solid var(--line);border-radius:4px;padding:1px 5px;word-break:break-all}
+pre{background:#0c0c0b;border:1px solid var(--line);border-radius:6px;padding:10px 12px;overflow-x:auto;margin:8px 0}
 pre code{border:0;padding:0;background:none;word-break:normal}
+.more{font-size:14px;margin:4px 0 0}
 
-footer.wrap{margin-top:clamp(56px,8vw,96px);border-top:1px solid var(--line);padding:24px 0 40px;font-size:14px;color:var(--mute)}
-.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
-footer b{display:block;color:var(--ink);font-weight:600;margin-bottom:4px}
-footer p{margin:0}
-.made{margin-top:24px}
+footer{border-top:1px solid var(--line)}
+footer .wrap{padding-top:40px;padding-bottom:48px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:28px}
+.fgrid p{margin:8px 0 0;color:var(--mute);font-size:15px}
+.made{margin-top:40px;color:var(--dim);font-size:14px}
+.made a{color:var(--mute)}
+
+@media (max-width:860px){
+  .hero .wrap{grid-template-columns:1fr}
+  .nav .crumb{font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 
-<div class="wrap top"><a href="/">&larr; FV1Tool</a><a href="#download">Download &darr;</a></div>
+<nav class="nav" aria-label="Site"><div class="wrap">
+<a class="who" href="/">Clay Pipkin</a><span class="sep">/</span><a class="crumb" href="/">Audio tools</a>
+<a class="right" href="#download">Download</a>
+</div></nav>
 
-<header class="wrap hero">
-<h1>Newton’s Cloister</h1>
-<p class="lede">A free delay and reverb plugin built on room acoustics. Add walls to a brick cloister and hear slapback, flutter and reverb grow out of the geometry.</p>
-</header>
-
-<section class="wide" aria-label="The cloister">
-<div class="art"><iframe id="hero" src="/NewtonsCloister/demo.html?hero" title="Line drawing of the 63 m cloister; press Hear the echo to play a clap in it" tabindex="-1"></iframe></div>
-<div class="artbar">
-<button class="btn primary" id="hear" type="button">Hear the echo</button>
-<a class="btn quiet" href="#demo">Explore the full demo</a>
-<span class="cap" id="cap"><b>End wall · 63 m</b> &nbsp;/&nbsp; <b class="echo">Echo return · 367 ms</b></span>
+<header class="hero"><div class="wrap">
+<div>
+<h1>Newton’s<br>Cloister</h1>
+<p class="sub">Clap once in a brick cloister. Move the far wall and hear the echo return.</p>
+<div class="acts">
+<button class="btn play" id="hear" type="button"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 1.2v11.6L12.6 7z"/></svg>Hear the echo</button>
+<a class="link" href="#demo">Explore the full demo</a>
 </div>
-</section>
+<p class="meta mono">Free VST3 plugin · Mac and Windows</p>
+</div>
+<figure class="art" style="margin:0">
+<svg id="art" viewBox="0 0 760 420" role="img" aria-label="Line drawing of a brick cloister with arches along one side; a dot marks the listener at the near end"></svg>
+<figcaption class="capbar mono"><span>End wall · 63 m</span><span id="ret">Return · 367 ms</span></figcaption>
+</figure>
+</div></header>
 
-<section class="wide demo" id="demo" aria-label="Browser demo">
+<!-- The real demo's engine, out of sight, plays the clap for "Hear the echo". -->
+<iframe id="engine" src="/NewtonsCloister/demo.html?hero" title="Audio engine for Hear the echo" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:400px;height:300px;border:0"></iframe>
+
+<section class="block" id="demo"><div class="wrap">
+<span class="eyebrow mono">Browser demo</span>
 <h2>Explore the full demo</h2>
 <div class="frame" id="frame"><iframe src="/NewtonsCloister/demo.html" title="Newton’s Cloister browser demo: the plugin’s window running in your browser" loading="lazy"></iframe></div>
-<p class="democap">The plugin’s own window, running in your browser. Pick a preset, open or close the walls and press Clap. Greyed-out controls work in the plugin only. <a href="/NewtonsCloister/demo.html">Open full screen</a></p>
-</section>
+<p class="note">The plugin’s own window, running in your browser. Pick a preset, open or close the walls and press Clap. Greyed-out controls work in the plugin only. <a href="/NewtonsCloister/demo.html">Open full screen</a></p>
+</div></section>
 
-<section class="wrap story" aria-label="Where the name comes from">
+<section class="block story"><div class="wrap">
+<span class="eyebrow mono">Where the name comes from</span>
 <p>In the Principia, Isaac Newton worked out how fast sound should travel through air. To check his figure, he went into a 63-metre cloister at Trinity College, Cambridge, stamped his foot, and timed the echo against a swinging pendulum.</p>
-<p>The two numbers didn’t quite agree, and in later editions he adjusted his figures. Newton’s Cloister recreates that corridor: brick walls, a stone floor and a row of arches you can open or close. <a href="https://spark.iop.org/newtons-experimental-fudges">The story, from the Institute of Physics</a></p>
-</section>
+<p>The two numbers didn’t quite agree, and in later editions he adjusted his figures. Newton’s Cloister rebuilds that corridor: brick walls, a stone floor and a row of arches you can open or close. <a href="https://spark.iop.org/newtons-experimental-fudges">The story, from the Institute of Physics</a></p>
+</div></section>
 
-<section class="wrap dl" id="download" aria-label="Download">
+<section class="block dl" id="download"><div class="wrap">
+<span class="eyebrow mono">Download</span>
 <h2>Take it home</h2>
 <p class="ver" id="ver">Free. Made for Ableton Live; other VST3 hosts should work but haven’t been tested.</p>
 <div class="builds">
 <div class="build">
-<a class="btn primary off" id="mac" href="https://github.com/cpkin/newtons-cloister/releases">Mac: coming soon</a>
+<h3>Mac</h3>
 <p class="req">VST3 · macOS 12 or later · Apple silicon and Intel</p>
-<details><summary>Mac install steps</summary>
+<a class="btn get off" id="mac" href="https://github.com/cpkin/newtons-cloister/releases">Coming soon</a>
+<details><summary>Install steps</summary>
 <ol>
 <li>Open <code>NewtonsCloister-mac.zip</code>.</li>
 <li>In Finder choose Go &gt; Go to Folder, paste <code>~/Library/Audio/Plug-Ins/VST3</code> and drag <code>NewtonsCloister.vst3</code> into it.</li>
@@ -123,46 +169,109 @@ footer p{margin:0}
 <pre><code>xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/NewtonsCloister.vst3</code></pre></li>
 <li>In Ableton Live open Settings &gt; Plug-Ins, turn on Use VST3 Plug-In System Folders and click Rescan.</li>
 </ol>
-<p class="req"><a href="https://github.com/cpkin/newtons-cloister#install-on-a-mac">Troubleshooting</a></p>
+<p class="more"><a href="https://github.com/cpkin/newtons-cloister#install-on-a-mac">Troubleshooting</a></p>
 </details>
 </div>
 <div class="build">
-<a class="btn off" id="win" href="https://github.com/cpkin/newtons-cloister/releases">Windows: coming soon</a>
+<h3>Windows</h3>
 <p class="req">VST3 · Windows 10 or 11 · untested so far, feedback welcome</p>
-<details><summary>Windows install steps</summary>
+<a class="btn get alt off" id="win" href="https://github.com/cpkin/newtons-cloister/releases">Coming soon</a>
+<details><summary>Install steps</summary>
 <ol>
 <li>Right-click <code>NewtonsCloister-windows.zip</code>, choose Properties and tick Unblock if it’s shown.</li>
 <li>Extract it and copy <code>NewtonsCloister.vst3</code> into <code>C:\Program Files\Common Files\VST3</code>.</li>
 <li>In Ableton Live open Settings &gt; Plug-Ins and click Rescan.</li>
 </ol>
-<p class="req"><a href="https://github.com/cpkin/newtons-cloister#install-on-windows">More detail</a></p>
+<p class="more"><a href="https://github.com/cpkin/newtons-cloister#install-on-windows">More detail</a></p>
 </details>
 </div>
 </div>
-</section>
+</div></section>
 
-<footer class="wrap">
+<footer><div class="wrap">
 <div class="fgrid">
-<div><b>Feedback</b><p>Found a bug, tried it on Windows or have an idea? <a href="https://github.com/cpkin/newtons-cloister/issues/new/choose">Open an issue</a>.</p></div>
-<div><b>Terms</b><p>Free to use, including in music you sell. Please don’t resell it or host the download elsewhere. No warranty. If you like it, take me out for a coffee. <a href="https://github.com/cpkin/newtons-cloister/blob/main/LICENSE.md">Full terms</a></p></div>
-<div><b>GitHub</b><p><a href="https://github.com/cpkin/newtons-cloister">github.com/cpkin/newtons-cloister</a>: releases, install notes and changes.</p></div>
+<div><span class="mono">Feedback</span><p>Found a bug, tried it on Windows or have an idea? <a href="https://github.com/cpkin/newtons-cloister/issues/new/choose">Open an issue</a>.</p></div>
+<div><span class="mono">Terms</span><p>Free to use, including in music you sell. Please don’t resell it or host the download elsewhere. No warranty. If you like it, take me out for a coffee. <a href="https://github.com/cpkin/newtons-cloister/blob/main/LICENSE.md">Full terms</a></p></div>
+<div><span class="mono">GitHub</span><p><a href="https://github.com/cpkin/newtons-cloister">cpkin/newtons-cloister</a> for releases, install notes and changes.</p></div>
 </div>
-<p class="made">Made with Claude by Clay Pipkin. More projects at <a href="/">fv1tool.com</a>.</p>
-</footer>
+<p class="made">Made with Claude by Clay Pipkin · More projects at <a href="/">fv1tool.com</a></p>
+</div></footer>
 
 <script>
-// Hear the echo: a clap through the real demo engine in the 63 m cloister. The drawing shows the
-// reflections travelling out and back, and the caption's echo time lights as the echo returns.
+// ---------------------------------------------------------------- the cloister illustration
+// A short stretch of the corridor (six bays of the real 3.15 m arcade, 3.5 m wide, 4 m high), drawn
+// in an oblique view. u runs along the corridor, v across it (0 at the arcade), w up.
 (() => {
-  const hero = document.getElementById('hero'), cap = document.getElementById('cap')
-  document.getElementById('hear').addEventListener('click', () => {
-    const demo = hero.contentWindow && hero.contentWindow.NCDemo
+  const svg = document.getElementById('art'), NS = 'http://www.w3.org/2000/svg'
+  const BAY = 3.15, BAYS = 6, L = BAY * BAYS, W = 3.5, H = 4, PIER = 0.225, SPRING = 2.2, R = BAY / 2 - PIER
+  const P = (u, v, w) => [62 + u * 26.5 + v * 41, 300 - u * 8.4 + v * 9.2 - w * 45]
+  const d = pts => pts.map((p, i) => (i ? 'L' : 'M') + P(...p).map(n => n.toFixed(1)).join(' ')).join('')
+  const add = (tag, attrs) => { const el = document.createElementNS(NS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); svg.appendChild(el); return el }
+  const line = (pts, cls) => add('path', { d: d(pts), class: cls })
+  const arc = (u0, u1, w0, r, v) => { const c = (u0 + u1) / 2, pts = []; for (let i = 0; i <= 24; i++) { const t = Math.PI * i / 24; pts.push([c - r * Math.cos(t), v, w0 + r * Math.sin(t)]) } return pts }
+
+  // Floor: cross lines at each bay and the open side's edge; the near end and open side, thin
+  for (let k = 1; k < BAYS; k++) line([[k * BAY, 0, 0], [k * BAY, W, 0]], 'thin')
+  line([[0, W, 0], [L, W, 0]], 'thin')
+  line([[0, 0, 0], [0, W, 0], [0, W, H], [0, 0, H]], 'thin')
+  line([[0, W, H], [L, W, H]], 'thin')
+  // The arcade wall
+  line([[0, 0, H], [L, 0, H]], 'stroke'); line([[0, 0, H - 0.18], [L, 0, H - 0.18]], 'stroke')
+  line([[0, 0, 0], [L, 0, 0]], 'stroke'); line([[0, 0, 0], [0, 0, H]], 'stroke')
+  for (let k = 0; k < BAYS; k++) {
+    const a = k * BAY + PIER, b = (k + 1) * BAY - PIER
+    line(arc(a, b, SPRING, R, 0), 'stroke'); line(arc(a + 0.14, b - 0.14, SPRING, R - 0.14, 0), 'stroke')
+    for (const u of [a, b, a + 0.14, b - 0.14]) line([[u, 0, 0.05], [u, 0, SPRING]], 'stroke')
+    for (const u of [a, b]) line([[u - 0.12, 0, SPRING], [u + 0.26, 0, SPRING + 0.05]], 'stroke')
+  }
+  // The end wall, which lights when the clap reaches it
+  const end = line([[L, 0, 0], [L, W, 0], [L, W, H], [L, 0, H], [L, 0, 0]], 'stroke end')
+  // The listener and the echo path along the floor
+  const ear = [0.9, 1.9, 0], far = [L - 0.05, 1.9, 0]
+  line([ear, far], 'path')
+  const [ex, ey] = P(...ear), [fx, fy] = P(...far)
+  const ring = add('circle', { cx: ex, cy: ey, r: 6, class: 'ring' })
+  const wave = add('circle', { cx: ex, cy: ey, r: 4.5, class: 'wave' })
+  add('circle', { cx: ex, cy: ey, r: 5, class: 'ear' })
+  // Fit the view to the drawing, with room for the ring that spreads from the listener
+  const bb = svg.getBBox(), pad = 30
+  svg.setAttribute('viewBox', [bb.x - pad, bb.y - pad, bb.width + 2 * pad, bb.height + 2 * pad].map(n => n.toFixed(1)).join(' '))
+
+  // ---------------------------------------------------------------- Hear the echo
+  // The clap comes from the real demo engine (the 63 m Newton's Ear preset). The drawing shows the
+  // sound travelling to the end wall and back in the real 367 ms, starting when the clap is heard.
+  const ECHO = 0.3673, btn = document.getElementById('hear'), ret = document.getElementById('ret')
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  function ringOut() {
+    const t0 = performance.now()
+    const step = now => { const f = Math.min(1, (now - t0) / 600); ring.setAttribute('r', 6 + 22 * f); ring.style.opacity = 1 - f; if (f < 1) requestAnimationFrame(step) }
+    requestAnimationFrame(step)
+  }
+  function animate() {
+    const t0 = performance.now()
+    const step = now => {
+      const f = Math.min(1, (now - t0) / 1000 / ECHO), k = f < 0.5 ? f * 2 : 2 - f * 2
+      wave.setAttribute('cx', ex + (fx - ex) * k); wave.setAttribute('cy', ey + (fy - ey) * k)
+      wave.style.opacity = f < 1 ? 1 : 0
+      end.classList.toggle('lit', f >= 0.46 && f < 0.62)
+      if (f < 1) requestAnimationFrame(step)
+      else { ret.classList.add('lit'); ringOut(); setTimeout(() => ret.classList.remove('lit'), 900) }
+    }
+    requestAnimationFrame(step)
+  }
+  btn.addEventListener('click', async () => {
+    const engine = document.getElementById('engine').contentWindow, demo = engine && engine.NCDemo
     if (!demo) return
-    demo.hear()
-    setTimeout(() => { cap.classList.add('lit'); setTimeout(() => cap.classList.remove('lit'), 700) }, 367)
+    btn.setAttribute('aria-busy', 'true')
+    const latency = await demo.hear()
+    btn.removeAttribute('aria-busy')
+    if (still) { ret.classList.add('lit'); setTimeout(() => ret.classList.remove('lit'), 1200); return }
+    setTimeout(animate, Math.max(0, (latency || 0) * 1000))
   })
 })();
-// The full demo keeps the plugin's layout: below 900 px it is drawn at 1100 x 760 and scaled down to fit.
+
+// ---------------------------------------------------------------- the full demo
+// It keeps the plugin's layout: below 900 px it is drawn at 1100 x 760 and scaled down to fit.
 (() => {
   const box = document.getElementById('frame'), fr = box.querySelector('iframe')
   const fit = () => { const w = box.clientWidth
@@ -170,8 +279,9 @@ footer p{margin:0}
     else { const s = w / 1100; fr.style.width = '1100px'; fr.style.transform = `scale(${s})`; box.style.height = Math.round(760 * s) + 'px' } }
   fit(); new ResizeObserver(fit).observe(box)
 })();
-// Download buttons follow the latest GitHub release: a button turns on as soon as a release includes
-// its file, so publishing a release is the only update needed.
+
+// ---------------------------------------------------------------- downloads
+// The buttons follow the latest GitHub release: each turns on as soon as a release includes its file.
 (async () => {
   const set = (id, url, label) => { const a = document.getElementById(id); a.href = url; a.classList.remove('off'); a.textContent = label }
   try {
@@ -181,8 +291,8 @@ footer p{margin:0}
     const mac = find('NewtonsCloister-mac.zip'), win = find('NewtonsCloister-windows.zip')
     if (mac) set('mac', mac.browser_download_url, 'Download for Mac')
     if (win) set('win', win.browser_download_url, 'Download for Windows')
-    if (mac || win) document.getElementById('ver').innerHTML = `Free. Version ${rel.tag_name.replace(/^v/, '')} &middot; <a href="${rel.html_url}">release notes</a> &middot; Made for Ableton Live; other VST3 hosts should work but haven’t been tested.`
-  } catch (e) { /* offline or rate-limited: buttons stay as they are */ }
+    if (mac || win) document.getElementById('ver').innerHTML = `Free · version ${rel.tag_name.replace(/^v/, '')} · <a href="${rel.html_url}">release notes</a>. Made for Ableton Live; other VST3 hosts should work but haven’t been tested.`
+  } catch (e) { /* offline or rate-limited: the buttons stay as they are */ }
 })();
 </script>
 </body>
