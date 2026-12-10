@@ -71,11 +71,13 @@ section.block>.wrap{padding-top:clamp(48px,7vw,88px);padding-bottom:clamp(48px,7
 h2{font:400 clamp(30px,3.6vw,44px)/1.1 var(--serif);letter-spacing:-.01em;margin:0 0 20px}
 .frame{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#050607;height:760px}
 .frame iframe{display:block;border:0;width:100%;height:760px;transform-origin:0 0}
+.frame{transition:height .2s}
 .note{font-size:15px;color:var(--mute);margin:14px 0 0}
-/* The demo gets more width than the text, so the Analysis drawer can sit beside the controls as in the plugin. */
-.wide{max-width:1480px;margin:0 auto;padding:0 clamp(12px,2vw,32px)}
-section.block>.wide{padding-bottom:clamp(48px,7vw,88px)}
-section.block>.wrap:has(+.wide){padding-bottom:0}
+/* The demo section: one left edge for its label, heading, instrument and caption; wider than the text. */
+.wide{padding:0 clamp(16px,4.45vw,64px)}
+/* 2. Less air above the demo: 40 px from the divider to the heading, 16 px from the heading to the instrument. */
+section.demo>.wide{padding-top:40px;padding-bottom:clamp(48px,7vw,88px)}
+section.demo h2{margin-bottom:16px}
 
 .story p{color:var(--mute);max-width:40em;margin:0}
 .story p+p{margin-top:1em}
@@ -140,10 +142,9 @@ footer .wrap{padding-top:40px;padding-bottom:48px}
 <!-- The real demo's engine, out of sight, plays the clap for "Hear the echo". -->
 <iframe id="engine" src="/NewtonsCloister/demo.html?hero" title="Audio engine for Hear the echo" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:400px;height:300px;border:0"></iframe>
 
-<section class="block" id="demo"><div class="wrap">
+<section class="block demo" id="demo"><div class="wide">
 <span class="eyebrow mono">Browser demo</span>
 <h2>Explore the full demo</h2>
-</div><div class="wide">
 <div class="frame" id="frame"><iframe src="/NewtonsCloister/demo.html" title="Newton’s Cloister browser demo: the plugin’s window running in your browser" loading="lazy"></iframe></div>
 <p class="note">The plugin’s own window, running in your browser. Pick a preset, open or close the walls and press Clap. Greyed-out controls work in the plugin only. <a href="/NewtonsCloister/demo.html">Open full screen</a></p>
 </div></section>
@@ -274,19 +275,20 @@ footer .wrap{padding-top:40px;padding-bottom:48px}
 })();
 
 // ---------------------------------------------------------------- the full demo
-// The plugin's window opens 1100 px wide, and opening Analysis widens it by the drawer (560 px plus
-// its 7 px divider) so the drawer sits beside the controls without squeezing them. The demo does the
-// same: it is laid out 1100 px wide, or 1667 px while Analysis is open, and scaled down to fit.
+// The demo is laid out at the frame's own width (never narrower than the plugin's 1100 px window,
+// scaled down on smaller screens). Opening Analysis does not rescale it: where the drawer fits beside
+// the corridor part it opens there, otherwise the demo puts it below and the frame doubles in height.
 (() => {
-  const box = document.getElementById('frame'), fr = box.querySelector('iframe')
-  let drawerOpen = false
-  const fit = () => { const w = box.clientWidth, MIN = drawerOpen ? 1667 : 1100
-    if (w >= MIN) { fr.style.width = '100%'; fr.style.transform = ''; box.style.height = '760px' }
-    else { const s = w / MIN; fr.style.width = MIN + 'px'; fr.style.transform = `scale(${s})`; box.style.height = Math.round(760 * s) + 'px' } }
+  const box = document.getElementById('frame'), fr = box.querySelector('iframe'), H = 760
+  let open = false, below = false
+  const fit = () => { const w = box.clientWidth, lw = Math.max(w, 1100), s = w / lw, h = open && below ? 2 * H : H
+    fr.style.width = lw + 'px'; fr.style.height = h + 'px'; fr.style.transform = s < 1 ? `scale(${s})` : ''
+    box.style.height = Math.round(h * s) + 'px' }
   fit(); new ResizeObserver(fit).observe(box)
   fr.addEventListener('load', () => { try {
-    const shell = fr.contentDocument.getElementById('shell')
-    new MutationObserver(() => { const open = shell.classList.contains('open'); if (open !== drawerOpen) { drawerOpen = open; fit() } }).observe(shell, { attributes: true, attributeFilter: ['class'] })
+    const doc = fr.contentDocument, shell = doc.getElementById('shell')
+    const check = () => { const o = shell.classList.contains('open'), b = doc.body.classList.contains('ana-below'); if (o !== open || b !== below) { open = o; below = b; fit() } }
+    const mo = new MutationObserver(check); mo.observe(shell, { attributes: true, attributeFilter: ['class'] }); mo.observe(doc.body, { attributes: true, attributeFilter: ['class'] })
   } catch (e) { /* not reachable: keep the closed layout */ } })
 })();
 
