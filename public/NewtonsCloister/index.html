@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Newton's Cloister: a free echo and reverb plugin built on real acoustics</title>
-<meta name="description" content="Newton's Cloister is a free VST3 plugin that builds echo, flutter and reverb from the real acoustics of a brick cloister. Download it or try it in your browser.">
+<title>Newton’s Cloister: a free delay and reverb plugin built on room acoustics</title>
+<meta name="description" content="Newton’s Cloister is a free VST3 delay and reverb plugin built on room acoustics. Hear it in your browser, then download it for Mac or Windows.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Newton's Cloister">
-<meta property="og:description" content="A free echo and reverb plugin built on real acoustics. Download it or try it in your browser.">
+<meta property="og:title" content="Newton’s Cloister">
+<meta property="og:description" content="A free delay and reverb plugin built on room acoustics. Hear it in your browser.">
 <meta property="og:url" content="https://fv1tool.com/NewtonsCloister/">
 <meta property="og:image" content="https://fv1tool.com/NewtonsCloister/og-image.jpg">
 <meta property="og:image:width" content="1200">
@@ -15,112 +15,154 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://fv1tool.com/NewtonsCloister/og-image.jpg">
 <style>
-:root{color-scheme:dark;--bg:#050607;--panel:#0c0e11;--line:#262a30;--ink:#ece6dc;--mute:#9b968d;--warm:#ff9d5c;--cool:#cfe6ff}
+:root{color-scheme:dark;--bg:#050607;--art:#030405;--panel:#0c0e11;--line:#262a30;--ink:#ece6dc;--mute:#9b968d;--warm:#ff9d5c}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Helvetica Neue",Helvetica,Arial,sans-serif}
-h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:600;line-height:1.1;margin:0;letter-spacing:.03em;text-wrap:balance}
-h1{font-size:clamp(30px,5vw,52px);color:var(--warm);text-transform:uppercase;letter-spacing:.14em;text-shadow:0 0 24px rgba(255,157,92,.35)}
-h2{font-size:clamp(20px,2.6vw,26px);margin-bottom:10px}
-a{color:var(--warm)}
-.wrap{max-width:980px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
-.back{font-size:15px;text-decoration:none;color:var(--mute)}
-.back:hover{color:var(--warm)}
-.lede{font-size:clamp(18px,2.2vw,21px);color:var(--ink);max-width:60ch;margin:14px 0 0}
-.demo{max-width:1240px;margin:18px auto 0;padding:0 max(2vw,8px)}
-.frame{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#050607;height:760px}
-.frame iframe{display:block;border:0;width:100%;height:760px;transform-origin:0 0}
-.democap{font-size:14px;color:var(--mute);margin:8px 2px 0;max-width:none}
-.jump{align-self:center;font-size:15px}
-.actions{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 8px}
-.btn{display:inline-flex;flex-direction:column;justify-content:center;min-height:56px;padding:10px 20px;border-radius:10px;border:1px solid var(--warm);text-decoration:none;color:var(--ink);background:transparent;font-weight:600}
-.btn small{font-weight:400;color:var(--mute);font-size:13px}
-.btn.primary{background:var(--warm);color:#140b04;box-shadow:0 0 22px rgba(255,157,92,.35)}
-.btn.primary small{color:#4a2a12}
-.btn.off,.btn.primary.off{border-color:var(--line);color:var(--mute);background:transparent;box-shadow:none;pointer-events:none}
-.btn.off small{color:var(--mute)}
-.btn:not(.off):hover{box-shadow:0 0 22px rgba(255,157,92,.45)}
-.ver{font-size:14px;color:var(--mute);margin:0}
-section{border-top:1px solid var(--line);margin-top:40px;padding-top:28px}
-section.demo{border-top:0;padding-top:0;margin-top:18px}
-main.wrap{padding-bottom:0}
 html{scroll-behavior:smooth}
-p{margin:0 0 12px;max-width:68ch}
-ol{margin:0 0 12px;padding-left:22px;max-width:68ch}
-li{margin:0 0 8px}
-code{font:14px/1.5 ui-monospace,Menlo,monospace;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1px 6px;word-break:break-all}
-pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;margin:6px 0 12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Helvetica Neue",Helvetica,Arial,sans-serif}
+h1,h2,.story p{font-family:Georgia,"Times New Roman",serif}
+h1,h2{font-weight:600;line-height:1.08;margin:0;text-wrap:balance}
+a{color:var(--warm)}
+.wrap{max-width:980px;margin:0 auto;padding:0 max(4vw,16px)}
+.wide{max-width:1240px;margin:0 auto;padding:0 max(2vw,8px)}
+.top{display:flex;justify-content:space-between;gap:16px;padding-top:20px;font-size:15px}
+.top a{color:var(--mute);text-decoration:none}.top a:hover{color:var(--warm)}
+
+/* Hero: the cloister is the artwork */
+.hero{padding-top:clamp(18px,4vw,40px)}
+h1{font-size:clamp(44px,8.5vw,96px);color:var(--ink);letter-spacing:0}
+.lede{font-size:clamp(18px,2.2vw,21px);color:var(--mute);max-width:52ch;margin:12px 0 0}
+.art{position:relative;margin-top:clamp(16px,3vw,28px);background:var(--art);border-radius:14px;overflow:hidden;height:clamp(240px,46vw,560px)}
+/* The drawing's own caption line sits at its bottom edge; the frame trims it so this page's caption can speak instead. */
+.art iframe{display:block;border:0;width:100%;height:calc(100% + 30px)}
+.artbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:14px}
+.cap{margin-left:auto;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.cap b{font-weight:400;color:var(--ink);transition:color .15s}
+.cap.lit b.echo{color:var(--warm)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 22px;border-radius:10px;border:1px solid var(--warm);text-decoration:none;color:var(--ink);background:transparent;font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;cursor:pointer}
+.btn.primary{background:var(--warm);color:#140b04}
+.btn.quiet{border-color:var(--line);color:var(--mute);font-weight:400}
+.btn:hover{box-shadow:0 0 18px rgba(255,157,92,.35)}.btn.quiet:hover{color:var(--ink);box-shadow:none;border-color:var(--mute)}
+.btn.off{border-color:var(--line);color:var(--mute);background:transparent;pointer-events:none}
+
+/* The full demo */
+.demo{margin-top:clamp(48px,7vw,80px)}
+.demo h2,.dl h2{font-size:clamp(22px,2.6vw,28px);margin:0 0 12px}
+.frame{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg);height:760px}
+.frame iframe{display:block;border:0;width:100%;height:760px;transform-origin:0 0}
+.democap{font-size:14px;color:var(--mute);margin:8px 2px 0}
+
+/* The story */
+.story{margin-top:clamp(56px,8vw,96px)}
+.story p{font-size:clamp(20px,2.4vw,25px);line-height:1.55;max-width:34em;margin:0;color:var(--ink)}
+.story p+p{margin-top:.8em;color:var(--mute);font-size:clamp(17px,2vw,20px)}
+
+/* Download */
+.dl{margin-top:clamp(56px,8vw,96px);border-top:1px solid var(--line);padding-top:clamp(28px,4vw,40px)}
+.ver{font-size:15px;color:var(--mute);margin:0 0 18px}
+.builds{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.build{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--panel)}
+.build .btn{width:100%}
+.req{font-size:14px;color:var(--mute);margin:8px 0 4px}
+details{margin-top:6px}
+summary{cursor:pointer;color:var(--warm);font-size:15px;padding:4px 0}
+ol{margin:8px 0 0;padding-left:20px}
+li{margin:0 0 8px;font-size:15px}
+code{font:13px/1.5 ui-monospace,Menlo,monospace;background:#000;border:1px solid var(--line);border-radius:6px;padding:1px 5px;word-break:break-all}
+pre{background:#000;border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;margin:6px 0}
 pre code{border:0;padding:0;background:none;word-break:normal}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px}
-.note{color:var(--mute);font-size:15px}
-footer{border-top:1px solid var(--line);margin-top:48px;padding-top:20px;color:var(--mute);font-size:15px}
+
+footer.wrap{margin-top:clamp(56px,8vw,96px);border-top:1px solid var(--line);padding:24px 0 40px;font-size:14px;color:var(--mute)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+footer b{display:block;color:var(--ink);font-weight:600;margin-bottom:4px}
+footer p{margin:0}
+.made{margin-top:24px}
 </style>
 </head>
 <body>
-<main class="wrap">
-<a class="back" href="/">&larr; FV1Tool</a>
-<h1 style="margin-top:14px">Newton’s Cloister</h1>
-<p class="lede">A free echo and reverb plugin built on real acoustics. Add walls to a brick cloister one at a time and hear slapback, flutter, comb filtering and reverb grow out of the geometry.</p>
 
-<div class="actions">
-<a class="btn primary off" id="mac" href="https://github.com/cpkin/newtons-cloister/releases">Mac: coming soon<small>VST3 · macOS 12 or later</small></a>
-<a class="btn off" id="win" href="https://github.com/cpkin/newtons-cloister/releases">Windows: coming soon<small>VST3 · Windows 10 or 11</small></a>
-<a class="jump" href="#install">Install instructions &darr;</a>
+<div class="wrap top"><a href="/">&larr; FV1Tool</a><a href="#download">Download &darr;</a></div>
+
+<header class="wrap hero">
+<h1>Newton’s Cloister</h1>
+<p class="lede">A free delay and reverb plugin built on room acoustics. Add walls to a brick cloister and hear slapback, flutter and reverb grow out of the geometry.</p>
+</header>
+
+<section class="wide" aria-label="The cloister">
+<div class="art"><iframe id="hero" src="/NewtonsCloister/demo.html?hero" title="Line drawing of the 63 m cloister; press Hear the echo to play a clap in it" tabindex="-1"></iframe></div>
+<div class="artbar">
+<button class="btn primary" id="hear" type="button">Hear the echo</button>
+<a class="btn quiet" href="#demo">Explore the full demo</a>
+<span class="cap" id="cap"><b>End wall · 63 m</b> &nbsp;/&nbsp; <b class="echo">Echo return · 367 ms</b></span>
 </div>
-<p class="ver" id="ver">Free download. Made for Ableton Live; other VST3 hosts should work but haven't been tested.</p>
-</main>
-
-<section class="demo" aria-label="Browser demo">
-<div class="frame" id="frame"><iframe src="/NewtonsCloister/demo.html" title="Newton's Cloister browser demo: the plugin's window running in your browser" allow="autoplay"></iframe></div>
-<p class="democap">The plugin's own window, running in your browser: pick a preset, change the walls and press Clap to hear it. Greyed-out controls work in the plugin only. <a href="/NewtonsCloister/demo.html">Open full screen</a></p>
 </section>
 
-<div class="wrap">
-
-<section>
-<h2>Where the name comes from</h2>
-<p>Isaac Newton is said to have estimated the speed of sound by stamping in the cloister of Nevile's Court at Trinity College, Cambridge, and timing the echo off the far wall. The plugin recreates a corridor like that one: brick walls and ceiling, a stone floor and a row of arches you can open or close.</p>
-<p>Every echo is calculated from where the walls are. Turn on the end wall and you get a single slapback; close both side walls and the sound flutters between them; close everything and it blooms into reverb. You can set the end wall anywhere from under a metre to more than two and a half kilometres away, or lock it to your song's tempo.</p>
+<section class="wide demo" id="demo" aria-label="Browser demo">
+<h2>Explore the full demo</h2>
+<div class="frame" id="frame"><iframe src="/NewtonsCloister/demo.html" title="Newton’s Cloister browser demo: the plugin’s window running in your browser" loading="lazy"></iframe></div>
+<p class="democap">The plugin’s own window, running in your browser. Pick a preset, open or close the walls and press Clap. Greyed-out controls work in the plugin only. <a href="/NewtonsCloister/demo.html">Open full screen</a></p>
 </section>
 
-<section class="cols" id="install">
-<div>
-<h2>Install on a Mac</h2>
+<section class="wrap story" aria-label="Where the name comes from">
+<p>In the Principia, Isaac Newton worked out how fast sound should travel through air. To check his figure, he went into a 63-metre cloister at Trinity College, Cambridge, stamped his foot, and timed the echo against a swinging pendulum.</p>
+<p>The two numbers didn’t quite agree, and in later editions he adjusted his figures. Newton’s Cloister recreates that corridor: brick walls, a stone floor and a row of arches you can open or close. <a href="https://spark.iop.org/newtons-experimental-fudges">The story, from the Institute of Physics</a></p>
+</section>
+
+<section class="wrap dl" id="download" aria-label="Download">
+<h2>Take it home</h2>
+<p class="ver" id="ver">Free. Made for Ableton Live; other VST3 hosts should work but haven’t been tested.</p>
+<div class="builds">
+<div class="build">
+<a class="btn primary off" id="mac" href="https://github.com/cpkin/newtons-cloister/releases">Mac: coming soon</a>
+<p class="req">VST3 · macOS 12 or later · Apple silicon and Intel</p>
+<details><summary>Mac install steps</summary>
 <ol>
-<li>Download and open <code>NewtonsCloister-mac.zip</code>.</li>
+<li>Open <code>NewtonsCloister-mac.zip</code>.</li>
 <li>In Finder choose Go &gt; Go to Folder, paste <code>~/Library/Audio/Plug-Ins/VST3</code> and drag <code>NewtonsCloister.vst3</code> into it.</li>
-<li>The plugin isn't signed by Apple, so macOS blocks it at first. Open Terminal and paste this line to unblock it:
+<li>The plugin isn’t signed by Apple, so macOS blocks it at first. Open Terminal and paste this line to unblock it:
 <pre><code>xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/NewtonsCloister.vst3</code></pre></li>
 <li>In Ableton Live open Settings &gt; Plug-Ins, turn on Use VST3 Plug-In System Folders and click Rescan.</li>
 </ol>
-<p class="note"><a href="https://github.com/cpkin/newtons-cloister#install-on-a-mac">Full instructions and troubleshooting</a></p>
+<p class="req"><a href="https://github.com/cpkin/newtons-cloister#install-on-a-mac">Troubleshooting</a></p>
+</details>
 </div>
-<div>
-<h2>Windows</h2>
-<p>The Windows version is untested so far. If you try it, I'd love to hear how it goes, good or bad.</p>
+<div class="build">
+<a class="btn off" id="win" href="https://github.com/cpkin/newtons-cloister/releases">Windows: coming soon</a>
+<p class="req">VST3 · Windows 10 or 11 · untested so far, feedback welcome</p>
+<details><summary>Windows install steps</summary>
 <ol>
-<li>Download <code>NewtonsCloister-windows.zip</code>, right-click it, choose Properties and tick Unblock if it's shown.</li>
-<li>Copy <code>NewtonsCloister.vst3</code> into <code>C:\Program Files\Common Files\VST3</code>.</li>
+<li>Right-click <code>NewtonsCloister-windows.zip</code>, choose Properties and tick Unblock if it’s shown.</li>
+<li>Extract it and copy <code>NewtonsCloister.vst3</code> into <code>C:\Program Files\Common Files\VST3</code>.</li>
 <li>In Ableton Live open Settings &gt; Plug-Ins and click Rescan.</li>
 </ol>
-<p class="note"><a href="https://github.com/cpkin/newtons-cloister#install-on-windows">Full instructions</a></p>
+<p class="req"><a href="https://github.com/cpkin/newtons-cloister#install-on-windows">More detail</a></p>
+</details>
+</div>
 </div>
 </section>
 
-<section>
-<h2>Feedback</h2>
-<p>Found a bug, tested it on Windows or have an idea? <a href="https://github.com/cpkin/newtons-cloister/issues/new/choose">Open an issue on GitHub</a>.</p>
-</section>
-
-<section>
-<h2>Terms</h2>
-<p>Newton's Cloister is free to use, including in music you sell. Please don't resell it or host the download anywhere else; link to this page instead. It comes with no warranty. If you like it, take me out for a coffee.</p>
-<p class="note"><a href="https://github.com/cpkin/newtons-cloister/blob/main/LICENSE.md">Full terms</a></p>
-</section>
-
-<footer>Made with Claude by Clay Pipkin. More projects at <a href="/">fv1tool.com</a>.</footer>
+<footer class="wrap">
+<div class="fgrid">
+<div><b>Feedback</b><p>Found a bug, tried it on Windows or have an idea? <a href="https://github.com/cpkin/newtons-cloister/issues/new/choose">Open an issue</a>.</p></div>
+<div><b>Terms</b><p>Free to use, including in music you sell. Please don’t resell it or host the download elsewhere. No warranty. If you like it, take me out for a coffee. <a href="https://github.com/cpkin/newtons-cloister/blob/main/LICENSE.md">Full terms</a></p></div>
+<div><b>GitHub</b><p><a href="https://github.com/cpkin/newtons-cloister">github.com/cpkin/newtons-cloister</a>: releases, install notes and changes.</p></div>
 </div>
+<p class="made">Made with Claude by Clay Pipkin. More projects at <a href="/">fv1tool.com</a>.</p>
+</footer>
+
 <script>
-// The demo keeps the plugin's layout: below 900 px it is drawn at 1100 x 760 and scaled down to fit.
+// Hear the echo: a clap through the real demo engine in the 63 m cloister. The drawing shows the
+// reflections travelling out and back, and the caption's echo time lights as the echo returns.
+(() => {
+  const hero = document.getElementById('hero'), cap = document.getElementById('cap')
+  document.getElementById('hear').addEventListener('click', () => {
+    const demo = hero.contentWindow && hero.contentWindow.NCDemo
+    if (!demo) return
+    demo.hear()
+    setTimeout(() => { cap.classList.add('lit'); setTimeout(() => cap.classList.remove('lit'), 700) }, 367)
+  })
+})();
+// The full demo keeps the plugin's layout: below 900 px it is drawn at 1100 x 760 and scaled down to fit.
 (() => {
   const box = document.getElementById('frame'), fr = box.querySelector('iframe')
   const fit = () => { const w = box.clientWidth
@@ -128,20 +170,20 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding-top:20px;color:v
     else { const s = w / 1100; fr.style.width = '1100px'; fr.style.transform = `scale(${s})`; box.style.height = Math.round(760 * s) + 'px' } }
   fit(); new ResizeObserver(fit).observe(box)
 })();
-// Download buttons follow the latest GitHub release: a button turns on as soon as
-// a release includes its file, so publishing a release is the only update needed.
+// Download buttons follow the latest GitHub release: a button turns on as soon as a release includes
+// its file, so publishing a release is the only update needed.
 (async () => {
-  const set = (id, url, label) => { const a = document.getElementById(id); a.href = url; a.classList.remove('off'); a.firstChild.textContent = label }
+  const set = (id, url, label) => { const a = document.getElementById(id); a.href = url; a.classList.remove('off'); a.textContent = label }
   try {
     const r = await fetch('https://api.github.com/repos/cpkin/newtons-cloister/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
     if (!r.ok) return
     const rel = await r.json(), find = n => (rel.assets || []).find(a => a.name === n)
     const mac = find('NewtonsCloister-mac.zip'), win = find('NewtonsCloister-windows.zip')
     if (mac) set('mac', mac.browser_download_url, 'Download for Mac')
-    if (win) set('win', win.browser_download_url, 'Download for Windows (untested)')
-    if (mac || win) document.getElementById('ver').innerHTML = `Version ${rel.tag_name.replace(/^v/, '')} &middot; <a href="${rel.html_url}">release notes</a> &middot; Made for Ableton Live; other VST3 hosts should work but haven't been tested.`
+    if (win) set('win', win.browser_download_url, 'Download for Windows')
+    if (mac || win) document.getElementById('ver').innerHTML = `Free. Version ${rel.tag_name.replace(/^v/, '')} &middot; <a href="${rel.html_url}">release notes</a> &middot; Made for Ableton Live; other VST3 hosts should work but haven’t been tested.`
   } catch (e) { /* offline or rate-limited: buttons stay as they are */ }
-})()
+})();
 </script>
 </body>
 </html>
