@@ -25,24 +25,25 @@ html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
 a{color:var(--ink);text-decoration-color:var(--line2);text-underline-offset:3px}
 a:hover{text-decoration-color:var(--amber)}
-.wrap{max-width:1400px;margin:0 auto;padding:0 clamp(20px,5.6vw,84px)}
+.wrap{max-width:1160px;margin:0 auto;padding:0 clamp(20px,5vw,64px)}
 .mono{font-family:var(--mono);font-size:13px;letter-spacing:.04em;color:var(--mute)}
 
 /* Header */
 .nav{border-bottom:1px solid var(--line)}
-.nav .wrap{display:flex;align-items:baseline;gap:clamp(14px,2vw,30px);padding-top:clamp(18px,2.3vw,34px);padding-bottom:clamp(16px,2.1vw,32px)}
-.nav .who{font:400 clamp(20px,2vw,30px)/1 var(--serif);color:var(--ink);text-decoration:none}
-.nav .sep{font:400 clamp(17px,1.7vw,26px)/1 var(--serif);color:var(--dim)}
-.nav .crumb{font:400 clamp(17px,1.7vw,26px)/1 var(--serif);color:var(--mute);text-decoration:none}
+.nav .wrap{display:flex;align-items:baseline;gap:14px;padding-top:18px;padding-bottom:16px}
+.nav .who{font:400 20px/1 var(--serif);color:var(--ink);text-decoration:none}
+.nav .sep{font:400 17px/1 var(--serif);color:var(--dim)}
+.nav .crumb{font:400 17px/1 var(--serif);color:var(--mute);text-decoration:none}
 .nav .crumb:hover,.nav .who:hover{color:var(--ink)}
 
 /* Hero */
-.hero .wrap{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,4fr);gap:clamp(28px,4vw,64px);align-items:center;padding-top:clamp(36px,6vw,96px);padding-bottom:clamp(36px,4.5vw,72px)}
-h1{font:400 clamp(52px,7.2vw,116px)/.96 var(--serif);letter-spacing:-.02em;margin:0;color:var(--ink)}
-.sub{font-size:clamp(18px,1.9vw,30px);line-height:1.45;color:#cfc8bc;margin:clamp(20px,2.6vw,40px) 0 0;max-width:19em}
-.acts{margin-top:clamp(24px,3vw,46px)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,4vw,56px);align-items:center;padding-top:clamp(32px,4vw,56px);padding-bottom:clamp(32px,4vw,56px)}
+.art{max-width:520px;justify-self:end;width:100%}
+h1{font:400 clamp(42px,5vw,68px)/.98 var(--serif);letter-spacing:-.02em;margin:0;color:var(--ink)}
+.sub{font-size:clamp(17px,1.4vw,19px);line-height:1.5;color:#cfc8bc;margin:18px 0 0;max-width:22em}
+.acts{margin-top:26px}
 .btn{display:inline-flex;align-items:center;gap:12px;min-height:52px;padding:0 24px;border-radius:6px;border:1px solid transparent;font:500 18px/1 var(--sans);text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
-.btn.play{background:var(--amber);color:var(--amber-ink);min-height:clamp(52px,5.9vw,90px);padding:0 clamp(22px,2.4vw,38px);font-size:clamp(17px,1.9vw,29px);gap:clamp(12px,1.6vw,26px)}
+.btn.play{background:var(--amber);color:var(--amber-ink);min-height:48px;padding:0 22px;font-size:17px;gap:12px}
 .btn.play:hover{background:#f7c39c}
 .btn.play svg{width:.62em;height:.62em;fill:currentColor}
 .btn.play[aria-busy=true]{opacity:.75;cursor:progress}
@@ -59,7 +60,7 @@ h1{font:400 clamp(52px,7.2vw,116px)/.96 var(--serif);letter-spacing:-.02em;margi
 .art .ear{fill:var(--ink)}
 .art .ring{fill:none;stroke:var(--amber);stroke-width:1.5;opacity:0}
 .art .wave{fill:var(--amber);opacity:0}
-.capbar{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--line2);margin-top:clamp(10px,1.2vw,18px);padding-top:clamp(12px,1.6vw,24px);font-size:clamp(13px,1.45vw,22px);color:#cfc8bc}
+.capbar{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--line2);margin-top:10px;padding-top:12px;font-size:13px;color:#cfc8bc}
 .capbar span{transition:color .15s}
 .capbar .lit{color:var(--amber)}
 
@@ -72,8 +73,8 @@ h2{font:400 clamp(30px,3.6vw,44px)/1.1 var(--serif);letter-spacing:-.01em;margin
 .frame iframe{display:block;border:0;width:100%;height:760px;transform-origin:0 0}
 .note{font-size:15px;color:var(--mute);margin:14px 0 0}
 
-.story p{font:400 clamp(21px,2.3vw,27px)/1.55 var(--serif);max-width:32em;margin:0}
-.story p+p{margin-top:1em;font-size:clamp(18px,1.9vw,21px);color:var(--mute)}
+.story p{color:var(--mute);max-width:40em;margin:0}
+.story p+p{margin-top:1em}
 
 .dl .ver{color:var(--mute);font-size:16px;margin:-6px 0 28px}
 .builds{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
@@ -106,6 +107,7 @@ footer .wrap{padding-top:40px;padding-bottom:48px}
 
 @media (max-width:860px){
   .hero .wrap{grid-template-columns:1fr}
+  .art{justify-self:start}
   .nav .crumb{font-size:16px}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
@@ -140,13 +142,6 @@ footer .wrap{padding-top:40px;padding-bottom:48px}
 <div class="frame" id="frame"><iframe src="/NewtonsCloister/demo.html" title="Newton’s Cloister browser demo: the plugin’s window running in your browser" loading="lazy"></iframe></div>
 <p class="note">The plugin’s own window, running in your browser. Pick a preset, open or close the walls and press Clap. Greyed-out controls work in the plugin only. <a href="/NewtonsCloister/demo.html">Open full screen</a></p>
 </div></section>
-
-<section class="block story"><div class="wrap">
-<span class="eyebrow mono">Where the name comes from</span>
-<p>In the Principia, Isaac Newton worked out how fast sound should travel through air. To check his figure, he went into a 63-metre cloister at Trinity College, Cambridge, stamped his foot, and timed the echo against a swinging pendulum.</p>
-<p>The two numbers didn’t quite agree, and in later editions he adjusted his figures. Newton’s Cloister rebuilds that corridor: brick walls, a stone floor and a row of arches you can open or close. <a href="https://spark.iop.org/newtons-experimental-fudges">The story, from the Institute of Physics</a></p>
-</div></section>
-
 <section class="block dl" id="download"><div class="wrap">
 <span class="eyebrow mono">Download</span>
 <h2>Take it home</h2>
@@ -181,6 +176,12 @@ footer .wrap{padding-top:40px;padding-bottom:48px}
 </details>
 </div>
 </div>
+</div></section>
+
+<section class="block story"><div class="wrap">
+<h2>Where the name comes from</h2>
+<p>In the Principia, Isaac Newton worked out how fast sound should travel through air. To check his figure, he went into a 63-metre cloister at Trinity College, Cambridge, stamped his foot and timed the echo against a swinging pendulum. The two numbers didn’t quite agree, and in later editions he adjusted his figures.</p>
+<p>Newton’s Cloister rebuilds that corridor: brick walls, a stone floor and a row of arches you can open or close. <a href="https://spark.iop.org/newtons-experimental-fudges">The story, from the Institute of Physics</a></p>
 </div></section>
 
 <footer><div class="wrap">
