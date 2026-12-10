@@ -41,16 +41,16 @@ export default function FidelityModal() {
             My goal in creating this tool is to remove the technical barriers to explore Spin Semi FV-1's capabilities. Have fun!
           </p>
 
-          <p className="fidelity-intro">
-            Looking for a music plugin? Try <a href="/NewtonsCloister/">Newton's Cloister</a>, my free echo and reverb plugin built on real acoustics.
-          </p>
-
           <blockquote className="manifesto-quote">
             <p>
               "I BELIEVE THAT THE USE OF NOISE TO MAKE MUSIC WILL CONTINUE AND INCREASE UNTIL WE REACH A MUSIC PRODUCED THROUGH THE AID OF ELECTRICAL INSTRUMENTS WHICH WILL MAKE AVAILABLE FOR MUSICAL PURPOSES ANY AND ALL SOUNDS THAT CAN BE HEARD."
             </p>
             <footer>— John Cage, <a href="https://www.nbaldrich.com/media/pdfs/future_of_music.pdf" target="_blank" rel="noopener noreferrer"><em>The Future of Music: Credo</em></a></footer>
           </blockquote>
+
+          <p className="fidelity-intro">
+            Looking for a music plugin? Try <a href="/NewtonsCloister/">Newton's Cloister</a>, my free delay and reverb plugin built on room acoustics.
+          </p>
         </div>
 
         <div className="modal-actions">

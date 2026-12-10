@@ -14,22 +14,23 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://fv1tool.com/NewtonsCloister/og-image.jpg">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#050607;--panel:#0c0e11;--line:#262a30;--ink:#ece6dc;--mute:#9b968d;--warm:#ff9d5c;--cool:#cfe6ff}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Sans 3",system-ui,sans-serif}
-h1,h2{font-family:Cinzel,Georgia,serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
-h1{font-size:clamp(34px,6vw,60px);letter-spacing:.02em;text-shadow:0 0 24px rgba(255,157,92,.35)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Helvetica Neue",Helvetica,Arial,sans-serif}
+h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:600;line-height:1.1;margin:0;letter-spacing:.03em;text-wrap:balance}
+h1{font-size:clamp(30px,5vw,52px);color:var(--warm);text-transform:uppercase;letter-spacing:.14em;text-shadow:0 0 24px rgba(255,157,92,.35)}
 h2{font-size:clamp(20px,2.6vw,26px);margin-bottom:10px}
 a{color:var(--warm)}
 .wrap{max-width:980px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
 .back{font-size:15px;text-decoration:none;color:var(--mute)}
 .back:hover{color:var(--warm)}
 .lede{font-size:clamp(18px,2.2vw,21px);color:var(--ink);max-width:60ch;margin:14px 0 0}
-.hero{margin:28px 0 0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#030405}
-.hero img{display:block;width:100%;height:auto}
+.demo{max-width:1240px;margin:18px auto 0;padding:0 max(2vw,8px)}
+.frame{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#050607;height:760px}
+.frame iframe{display:block;border:0;width:100%;height:760px;transform-origin:0 0}
+.democap{font-size:14px;color:var(--mute);margin:8px 2px 0;max-width:none}
+.jump{align-self:center;font-size:15px}
 .actions{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 8px}
 .btn{display:inline-flex;flex-direction:column;justify-content:center;min-height:56px;padding:10px 20px;border-radius:10px;border:1px solid var(--warm);text-decoration:none;color:var(--ink);background:transparent;font-weight:600}
 .btn small{font-weight:400;color:var(--mute);font-size:13px}
@@ -40,6 +41,9 @@ a{color:var(--warm)}
 .btn:not(.off):hover{box-shadow:0 0 22px rgba(255,157,92,.45)}
 .ver{font-size:14px;color:var(--mute);margin:0}
 section{border-top:1px solid var(--line);margin-top:40px;padding-top:28px}
+section.demo{border-top:0;padding-top:0;margin-top:18px}
+main.wrap{padding-bottom:0}
+html{scroll-behavior:smooth}
 p{margin:0 0 12px;max-width:68ch}
 ol{margin:0 0 12px;padding-left:22px;max-width:68ch}
 li{margin:0 0 8px}
@@ -54,17 +58,23 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding-top:20px;color:v
 <body>
 <main class="wrap">
 <a class="back" href="/">&larr; FV1Tool</a>
-<h1 style="margin-top:14px">Newton's Cloister</h1>
+<h1 style="margin-top:14px">Newton’s Cloister</h1>
 <p class="lede">A free echo and reverb plugin built on real acoustics. Add walls to a brick cloister one at a time and hear slapback, flutter, comb filtering and reverb grow out of the geometry.</p>
-
-<div class="hero"><img src="/NewtonsCloister/cloister.jpg" width="1812" height="824" alt="Glowing line drawing of a long brick cloister with arched openings along one side"></div>
 
 <div class="actions">
 <a class="btn primary off" id="mac" href="https://github.com/cpkin/newtons-cloister/releases">Mac: coming soon<small>VST3 · macOS 12 or later</small></a>
 <a class="btn off" id="win" href="https://github.com/cpkin/newtons-cloister/releases">Windows: coming soon<small>VST3 · Windows 10 or 11</small></a>
-<a class="btn" href="/NewtonsCloister/demo.html">Try it in your browser<small>No install needed</small></a>
+<a class="jump" href="#install">Install instructions &darr;</a>
 </div>
 <p class="ver" id="ver">Free download. Made for Ableton Live; other VST3 hosts should work but haven't been tested.</p>
+</main>
+
+<section class="demo" aria-label="Browser demo">
+<div class="frame" id="frame"><iframe src="/NewtonsCloister/demo.html" title="Newton's Cloister browser demo: the plugin's window running in your browser" allow="autoplay"></iframe></div>
+<p class="democap">The plugin's own window, running in your browser: pick a preset, change the walls and press Clap to hear it. Greyed-out controls work in the plugin only. <a href="/NewtonsCloister/demo.html">Open full screen</a></p>
+</section>
+
+<div class="wrap">
 
 <section>
 <h2>Where the name comes from</h2>
@@ -72,7 +82,7 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding-top:20px;color:v
 <p>Every echo is calculated from where the walls are. Turn on the end wall and you get a single slapback; close both side walls and the sound flutters between them; close everything and it blooms into reverb. You can set the end wall anywhere from under a metre to more than two and a half kilometres away, or lock it to your song's tempo.</p>
 </section>
 
-<section class="cols">
+<section class="cols" id="install">
 <div>
 <h2>Install on a Mac</h2>
 <ol>
@@ -107,9 +117,17 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding-top:20px;color:v
 <p class="note"><a href="https://github.com/cpkin/newtons-cloister/blob/main/LICENSE.md">Full terms</a></p>
 </section>
 
-<footer>Made by Clay Pipkin. More projects at <a href="/">fv1tool.com</a>.</footer>
-</main>
+<footer>Made with Claude by Clay Pipkin. More projects at <a href="/">fv1tool.com</a>.</footer>
+</div>
 <script>
+// The demo keeps the plugin's layout: below 900 px it is drawn at 1100 x 760 and scaled down to fit.
+(() => {
+  const box = document.getElementById('frame'), fr = box.querySelector('iframe')
+  const fit = () => { const w = box.clientWidth
+    if (w >= 900) { fr.style.width = '100%'; fr.style.transform = ''; box.style.height = '760px' }
+    else { const s = w / 1100; fr.style.width = '1100px'; fr.style.transform = `scale(${s})`; box.style.height = Math.round(760 * s) + 'px' } }
+  fit(); new ResizeObserver(fit).observe(box)
+})();
 // Download buttons follow the latest GitHub release: a button turns on as soon as
 // a release includes its file, so publishing a release is the only update needed.
 (async () => {
