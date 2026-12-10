@@ -82,10 +82,12 @@ section.demo h2{margin:0}
 .demohead{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
 .demohead .full{white-space:nowrap}
 section.demo .lead{color:var(--mute);margin:8px 0 16px}
-.phone-only{display:none}
+.phone-only,.phone-block{display:none}
+.shot img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
 /* Phones: no embedded instrument (it would be tiny); one tap opens the standalone demo instead. */
 @media (max-width:699px){
   .phone-only{display:inline-flex;width:auto;padding:0 22px}
+  .phone-block{display:block;margin:0 0 16px}
   .demohead .full,section.demo .frame,section.demo .note{display:none}
 }
 
@@ -164,6 +166,7 @@ footer .wrap{padding-top:40px;padding-bottom:48px}
 <section class="block demo" id="demo"><div class="wide">
 <div class="demohead"><h2>Play the cloister</h2><a class="link full" href="/NewtonsCloister/demo.html" target="_blank" rel="noopener">Open full screen &#8599;</a></div>
 <p class="lead">Press Clap and listen for the echo. Open the end wall, then clap again.</p>
+<a class="shot phone-block" href="/NewtonsCloister/demo.html" target="_blank" rel="noopener"><img src="/NewtonsCloister/plugin-window.jpg" width="1650" height="1140" loading="lazy" alt="The Newton’s Cloister plugin window: a glowing line drawing of the corridor beside its preset, wall, distance, tempo and mix settings"></a>
 <a class="btn get phone-only" href="/NewtonsCloister/demo.html" target="_blank" rel="noopener">Open full-screen demo &#8599;</a>
 <div class="frame" id="frame"><iframe data-src="/NewtonsCloister/demo.html" title="Newton’s Cloister: live plugin demo in your browser" loading="lazy"></iframe></div>
 <p class="note">Live plugin demo in your browser. Greyed-out controls work in the plugin only.</p>
