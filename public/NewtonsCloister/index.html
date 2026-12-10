@@ -78,7 +78,16 @@ h2{font:400 clamp(30px,3.6vw,44px)/1.1 var(--serif);letter-spacing:-.01em;margin
 .wide{padding:0 clamp(16px,4.45vw,64px)}
 /* 2. Less air above the demo: 40 px from the divider to the heading, 16 px from the heading to the instrument. */
 section.demo>.wide{padding-top:40px;padding-bottom:clamp(48px,7vw,88px)}
-section.demo h2{margin-bottom:16px}
+section.demo h2{margin:0}
+.demohead{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.demohead .full{white-space:nowrap}
+section.demo .lead{color:var(--mute);margin:8px 0 16px}
+.phone-only{display:none}
+/* Phones: no embedded instrument (it would be tiny); one tap opens the standalone demo instead. */
+@media (max-width:699px){
+  .phone-only{display:inline-flex;width:auto;padding:0 22px}
+  .demohead .full,section.demo .frame,section.demo .note{display:none}
+}
 
 .story p{color:var(--mute);max-width:40em;margin:0}
 .story p+p{margin-top:1em}
@@ -153,10 +162,11 @@ footer .wrap{padding-top:40px;padding-bottom:48px}
 <iframe id="engine" src="/NewtonsCloister/demo.html?hero" title="Audio engine for Hear the echo" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:400px;height:300px;border:0"></iframe>
 
 <section class="block demo" id="demo"><div class="wide">
-<span class="eyebrow mono">Browser demo</span>
-<h2>Explore the full demo</h2>
-<div class="frame" id="frame"><iframe src="/NewtonsCloister/demo.html" title="Newton’s Cloister: live plugin demo in your browser" loading="lazy"></iframe></div>
-<p class="note">Live plugin demo in your browser. Pick a preset, open or close the walls and press Clap. Greyed-out controls work in the plugin only. <a href="/NewtonsCloister/demo.html">Open full screen</a></p>
+<div class="demohead"><h2>Play the cloister</h2><a class="link full" href="/NewtonsCloister/demo.html" target="_blank" rel="noopener">Open full screen &#8599;</a></div>
+<p class="lead">Press Clap and listen for the echo. Open the end wall, then clap again.</p>
+<a class="btn get phone-only" href="/NewtonsCloister/demo.html" target="_blank" rel="noopener">Open full-screen demo &#8599;</a>
+<div class="frame" id="frame"><iframe data-src="/NewtonsCloister/demo.html" title="Newton’s Cloister: live plugin demo in your browser" loading="lazy"></iframe></div>
+<p class="note">Live plugin demo in your browser. Greyed-out controls work in the plugin only.</p>
 </div></section>
 <section class="block dl" id="download"><div class="wrap">
 <span class="eyebrow mono">Download</span>
@@ -313,6 +323,10 @@ footer .wrap{padding-top:40px;padding-bottom:48px}
     fr.style.width = lw + 'px'; fr.style.height = h + 'px'; fr.style.transform = s < 1 ? `scale(${s})` : ''
     box.style.height = Math.round(h * s) + 'px' }
   fit(); new ResizeObserver(fit).observe(box)
+  // Phones skip the embedded instrument; load it once the page is wide enough to show it.
+  const wide = matchMedia('(min-width: 700px)')
+  const load = () => { if (wide.matches && !fr.src) fr.src = fr.dataset.src }
+  load(); wide.addEventListener('change', load)
   fr.addEventListener('load', () => { try {
     const doc = fr.contentDocument, shell = doc.getElementById('shell')
     const check = () => { const o = shell.classList.contains('open'), b = doc.body.classList.contains('ana-below'); if (o !== open || b !== below) { open = o; below = b; fit() } }
