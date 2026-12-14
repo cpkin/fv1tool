@@ -22,8 +22,8 @@ export const DEFAULT_TUNING = {
   // Shape recognition
   pinchTight: 0.25, // fingertip spread (hs) at or below which the pinch scores fully
   pinchLoose: 0.5, // spread at or above which it scores zero
-  pinchReachMin: 1.0, // fingertips must sit at least this far from the wrist (hs), so a fist is not a pinch
-  pinchReachFull: 1.25,
+  pinchReachMin: 0.85, // fingertips must sit at least this far from the wrist (hs), so a fist is not a pinch
+  pinchReachFull: 1.05,
   latchOn: 0.6, // score needed to start holding a gesture
   latchOff: 0.35, // score below which a held gesture lets go
   latchOnTime: 0.07, // seconds above latchOn before it counts
@@ -74,17 +74,46 @@ function ramp(v, zeroAt, oneAt) {
   return r <= 0 ? 0 : r >= 1 ? 1 : r;
 }
 
-export function handGeometry(lm, aspect) {
-  const p = toPoints(lm, aspect);
-  const size = dist(p[0], p[9]) || 1e-6;
-  let cx = 0, cy = 0;
-  for (const i of PALM) { cx += p[i].x; cy += p[i].y; }
-  return { p, size, palm: { x: cx / PALM.length, y: cy / PALM.length } };
+function dist2(a, b) {
+  return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
-/** Scores in 0..1 for each gesture on one hand. `mp` is MediaPipe's built-in gesture list for that hand. */
-export function classify(lm, mp, aspect, tuning = DEFAULT_TUNING) {
-  const { p, size } = handGeometry(lm, aspect);
+// Bones used to measure how big the hand looks on screen. Tilting the hand toward or away from the camera makes
+// some bones look shorter (the palm, when the fingers point up and the palm faces sideways). The bone that looks
+// longest compared with its real length is the least tilted, so it sets the scale.
+const BONES = [[0, 5], [0, 9], [0, 13], [0, 17], [5, 9], [9, 13], [13, 17], [5, 17],
+  [1, 2], [2, 3], [5, 6], [6, 7], [9, 10], [10, 11], [13, 14], [17, 18]];
+
+/**
+ * lm: MediaPipe image landmarks (0..1). world: MediaPipe world landmarks (real 3D, in meters), optional.
+ * size: hand size (wrist to the base of the middle finger) as it would look on screen if the hand faced the camera.
+ */
+export function handGeometry(lm, aspect, world) {
+  const p = toPoints(lm, aspect);
+  let size = 0;
+  if (world && world.length === 21) {
+    const real = dist(world[0], world[9]);
+    let screenPerMeter = 0;
+    for (const [a, b] of BONES) {
+      const w = dist(world[a], world[b]);
+      if (w > 0.01) screenPerMeter = Math.max(screenPerMeter, dist2(p[a], p[b]) / w);
+    }
+    size = screenPerMeter * real;
+  }
+  if (!(size > 0)) size = Math.max(dist2(p[0], p[9]), dist2(p[5], p[17]) / 0.8); // palm width as a backup
+  let cx = 0, cy = 0;
+  for (const i of PALM) { cx += p[i].x; cy += p[i].y; }
+  return { p, size: size || 1e-6, palm: { x: cx / PALM.length, y: cy / PALM.length } };
+}
+
+/**
+ * Scores in 0..1 for each gesture on one hand. `mp` is MediaPipe's built-in gesture list for that hand.
+ * With world landmarks (real 3D), the shape is judged from the real hand, so tilting it does not matter.
+ */
+export function classify(lm, mp, aspect, tuning = DEFAULT_TUNING, world = null) {
+  const useWorld = world && world.length === 21;
+  const p = useWorld ? world : handGeometry(lm, aspect).p;
+  const size = useWorld ? dist(world[0], world[9]) || 1e-6 : handGeometry(lm, aspect).size;
   // Italian pinch: all five fingertips bunched together, held away from the palm.
   const c = { x: 0, y: 0, z: 0 };
   for (const i of TIPS) { c.x += p[i].x / 5; c.y += p[i].y / 5; c.z += p[i].z / 5; }
@@ -333,7 +362,8 @@ export class GestureEngine {
   }
 
   /**
-   * One camera frame. frameHands: [{slot, landmarks, gestures:[{categoryName, score}]}], aspect = width / height.
+   * One camera frame. frameHands: [{slot, landmarks, world, gestures:[{categoryName, score}]}], aspect = width / height.
+   * world (MediaPipe's real-3D hand points) is optional but makes shapes and motion reliable when the hand is tilted.
    * Returns events to act on now: {hits:[{slot, gesture, time, accent}], loopStarts:[{slot, gesture}], loopStops:[...]}.
    */
   update(t, frameHands, aspect) {
@@ -347,8 +377,8 @@ export class GestureEngine {
       const fh = seen[slot];
       let scores = null;
       if (fh) {
-        scores = classify(fh.landmarks, fh.gestures, aspect, tu);
-        h.geometry = handGeometry(fh.landmarks, aspect);
+        scores = classify(fh.landmarks, fh.gestures, aspect, tu, fh.world);
+        h.geometry = handGeometry(fh.landmarks, aspect, fh.world);
         h.lastSeenT = t;
       }
       h.scores = scores;

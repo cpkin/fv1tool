@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { OneEuroFilter } from '1eurofilter';
 import { classify, GestureEngine, DEFAULT_TUNING } from '../public/GestureSuggestor/engine.js';
-import { pose, place, scenario } from '../public/GestureSuggestor/sim.js';
+import { pose, place, scenario, tiltPalm, world } from '../public/GestureSuggestor/sim.js';
 
 const ASPECT = 4 / 3;
 const makeFilter = () => new OneEuroFilter(30, DEFAULT_TUNING.smoothCutoff, DEFAULT_TUNING.smoothBeta, 1.0);
@@ -45,6 +45,12 @@ describe('shape recognition', () => {
     const s = classify(lm('fist'), [{ categoryName: 'None', score: 0.5 }], ASPECT);
     expect(s.fist).toBeGreaterThan(0.7);
   });
+  it('a pinch held up in front of the face (palm tilted, fingers up) still scores as a pinch', () => {
+    const pts = tiltPalm(pose('pinch'), 65);
+    const flat = place(pts, { center: [0.5, 0.55], aspect: ASPECT });
+    const s = classify(flat, [{ categoryName: 'None', score: 0.7 }], ASPECT, DEFAULT_TUNING, world(pts));
+    expect(s.pinch).toBeGreaterThan(0.8);
+  });
   it('an open hand is neither', () => {
     const s = classify(lm('open'), [{ categoryName: 'Open_Palm', score: 0.9 }], ASPECT);
     expect(s.pinch).toBeLessThan(0.2);
@@ -79,6 +85,22 @@ describe('shaking the pinch plays the shaker and sets the tempo', () => {
       expect(Math.max(...delays)).toBeLessThan(0.15);
     });
   }
+});
+
+describe('the tilted pinch from the first real test', () => {
+  it('keeps holding the pinch the whole time while shaking', () => {
+    const frame = scenario([{ slot: 'right', gesture: 'pinch', from: 0.5, to: 9, bpm: 120, shakeUntil: 9, tilt: 65 }]);
+    const engine = new GestureEngine({ makeFilter });
+    let dropped = 0;
+    for (let i = 0; i < 270; i++) {
+      const t = i / 30;
+      engine.update(t, frame(t), ASPECT);
+      if (t > 1 && engine.view().hands.right.gesture !== 'pinch') dropped++;
+    }
+    expect(dropped).toBe(0);
+    expect(engine.view().tempo.shared.bpm).toBeGreaterThan(116);
+    expect(engine.view().tempo.shared.bpm).toBeLessThan(124);
+  });
 });
 
 describe('a slower, uneven camera', () => {

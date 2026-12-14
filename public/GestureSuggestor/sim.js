@@ -46,6 +46,25 @@ export function pose(name) {
   return pts;
 }
 
+/**
+ * Tilt the palm toward the camera while the fingers stay pointing up, as in a typical Italian pinch held in front
+ * of the face. On screen the palm then looks much shorter than it is. deg = how far the wrist swings toward the camera.
+ */
+export function tiltPalm(pts, deg) {
+  const a = (deg * Math.PI) / 180;
+  return pts.map((pt, i) => {
+    if (![0, 1, 2].includes(i)) return pt; // wrist and thumb base move with the palm; knuckles and fingers stay
+    const [x, y, z] = pt;
+    const dy = y + 1; // relative to the knuckle line at y = -1
+    return [x, -1 + dy * Math.cos(a), z - dy * Math.sin(a)];
+  });
+}
+
+/** MediaPipe-style world landmarks: real 3D in meters, centered on the hand. Hand size about 9 cm. */
+export function world(pts, mirror = false) {
+  return pts.map(([x, y, z]) => ({ x: (mirror ? -x : x) * 0.09, y: (y + 0.5) * 0.09, z: z * 0.09 }));
+}
+
 /** Seeded random numbers so tests repeat exactly. */
 export function rng(seed = 1) {
   let s = seed >>> 0;
@@ -71,7 +90,7 @@ export function place(pts, { center, size = 0.15, aspect = 4 / 3, jitter = 0, ra
 }
 
 /**
- * A scripted performance. Each part: {slot, gesture, from, to, bpm, shakeUntil, amplitude, axis, startPhase}.
+ * A scripted performance. Each part: {slot, gesture, from, to, bpm, shakeUntil, amplitude, axis, startPhase, tilt}.
  * Between `from` and `to` the hand holds the gesture; until `shakeUntil` it moves back and forth along `axis`
  * at one full cycle per beat, then holds still. Returns frame(t) -> hands, like the camera path produces.
  */
@@ -89,13 +108,13 @@ export function scenario(parts, { aspect = 4 / 3, jitter = 0.002, seed = 7 } = {
       const axis = p.axis ?? [0, 1];
       const home = p.slot === 'left' ? [0.68, 0.55] : [0.32, 0.55]; // camera view: your left hand is on the right
       const center = [home[0] + (axis[0] * amp * s * size) / aspect, home[1] + axis[1] * amp * s * size];
-      const lm = place(pose(p.gesture === 'fist' ? 'fist' : p.gesture === 'pinch' ? 'pinch' : 'open'), {
-        center, size, aspect, jitter, rand, mirror: p.slot === 'right',
-      });
+      let pts = pose(p.gesture === 'fist' ? 'fist' : p.gesture === 'pinch' ? 'pinch' : 'open');
+      if (p.tilt) pts = tiltPalm(pts, p.tilt);
+      const lm = place(pts, { center, size, aspect, jitter, rand, mirror: p.slot === 'right' });
       const gestures = p.gesture === 'fist'
         ? [{ categoryName: 'Closed_Fist', score: 0.85 }]
         : p.gesture === 'open' ? [{ categoryName: 'Open_Palm', score: 0.9 }] : [{ categoryName: 'None', score: 0.7 }];
-      hands.push({ slot: p.slot, landmarks: lm, gestures });
+      hands.push({ slot: p.slot, landmarks: lm, world: p.noWorld ? undefined : world(pts, p.slot === 'right'), gestures });
     }
     return hands;
   };
@@ -105,7 +124,7 @@ export function scenario(parts, { aspect = 4 / 3, jitter = 0.002, seed = 7 } = {
 export function demoScenario(bpm = 120) {
   const loop = 16;
   const parts = [
-    { slot: 'left', gesture: 'pinch', from: 0.5, to: 12, bpm, shakeUntil: 7 },
+    { slot: 'left', gesture: 'pinch', from: 0.5, to: 12, bpm, shakeUntil: 7, tilt: 65 },
     { slot: 'right', gesture: 'fist', from: 3, to: 14, bpm, shakeUntil: 10, amplitude: 0.5, startPhase: 0.4 },
   ];
   const f = scenario(parts);

@@ -9,7 +9,7 @@ const MEDIAPIPE = `${CDN}/@mediapipe/tasks-vision@1.2.3`;
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task';
 const SIM = new URLSearchParams(location.search).has('sim');
 const LOOKAHEAD = 0.08; // seconds of auto-play and clicks scheduled ahead of time
-const STORE_KEY = 'gesturesuggestor.v1';
+const STORE_KEY = 'gesturesuggestor.v2'; // v2: new pinch defaults, so older saved tuning is not reused
 
 // Built-in sounds. "accent" plays on the first-direction stroke, "soft" on the way back (falls back to accent).
 const LIBRARY = {
@@ -242,6 +242,7 @@ function readHands(now) {
   const res = recognizer.recognizeForVideo(els.video, performance.now());
   return assignSlots(res.landmarks.map((lm, i) => ({
     landmarks: lm,
+    world: res.worldLandmarks?.[i],
     label: res.handedness[i]?.[0]?.categoryName,
     gestures: res.gestures[i] || [],
   })));
