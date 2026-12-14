@@ -32,7 +32,9 @@ const $ = (id) => document.getElementById(id);
 const els = {
   status: $('status'), start: $('start'), intro: $('intro'), err: $('err'), simlink: $('simlink'),
   video: $('video'), canvas: $('overlay'), stage: $('stage'),
-  sync: $('sync'), syncSub: $('syncSub'), click: $('click'), clickVol: $('clickVol'),
+  sync: $('sync'), syncSub: $('syncSub'), syncRow: $('syncRow'),
+  tempoMode: $('tempoMode'), easyCtl: $('easyCtl'), easyBpm: $('easyBpm'), bpmDown: $('bpmDown'), bpmUp: $('bpmUp'),
+  tap: $('tap'), feel: $('feel'), feelAmt: $('feelAmt'), feelAmtRow: $('feelAmtRow'), feelAmtTxt: $('feelAmtTxt'), click: $('click'), clickVol: $('clickVol'),
   bpmShared: $('bpmShared'), bpmSplit: $('bpmSplit'), bpmS: $('bpmS'), hintS: $('hintS'), bpmL: $('bpmL'), bpmR: $('bpmR'),
   lightS: $('lightS'), lightL: $('lightL'), lightR: $('lightR'),
   handL: $('handL'), handLs: $('handLs'), handR: $('handR'), handRs: $('handRs'),
@@ -45,6 +47,7 @@ function loadPrefs() {
   const base = {
     sync: true, click: 'playing', clickDb: -12, swapHands: false, skeleton: true, scores: false,
     keepPlayingWhenStill: true, tuning: {},
+    tempoMode: 'motion', easyBpm: 120, feel: 'straight', feelAmount: 0.5,
     slots: {
       pinch: { sound: 'shaker', mode: 'motion', hitsPerBeat: 2, db: 0 },
       fist: { sound: 'kick', mode: 'motion', hitsPerBeat: 1, db: 0 },
@@ -73,6 +76,10 @@ function makeEngine() {
     settings: {
       sync: prefs.sync,
       click: prefs.click,
+      tempoMode: prefs.tempoMode,
+      easyBpm: prefs.easyBpm,
+      feel: prefs.feel,
+      feelAmount: prefs.feelAmount,
       keepPlayingWhenStill: prefs.keepPlayingWhenStill,
       slots: {
         pinch: { mode: prefs.slots.pinch.mode, hitsPerBeat: prefs.slots.pinch.hitsPerBeat },
@@ -415,13 +422,69 @@ function flashSlot(g) {
   for (const s of SLOTS) if (engine?.hands[s].gesture === g) hitGlow[s] = performance.now() / 1000;
 }
 
+/** Wire a row of buttons that behaves like a selector. */
+function selector(group, get, set) {
+  const buttons = [...group.querySelectorAll('button')];
+  const paint = () => buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === get())));
+  buttons.forEach((b) => b.addEventListener('click', () => { set(b.dataset.v); paint(); savePrefs(); }));
+  paint();
+}
+
 function bindTempoControls() {
+  const easy = () => prefs.tempoMode === 'easy';
   const paintSync = () => {
     els.sync.setAttribute('aria-checked', String(prefs.sync));
     els.syncSub.textContent = prefs.sync ? 'one tempo for both' : 'each hand keeps its own';
-    els.bpmShared.hidden = !prefs.sync;
-    els.bpmSplit.hidden = prefs.sync;
+    els.syncRow.hidden = easy(); // easy mode always shares one tempo
+    els.bpmShared.hidden = !prefs.sync && !easy();
+    els.bpmSplit.hidden = prefs.sync || easy();
+    els.easyCtl.hidden = !easy();
   };
+  selector(els.tempoMode, () => prefs.tempoMode, (v) => {
+    prefs.tempoMode = v;
+    if (engine) engine.settings.tempoMode = v;
+    paintSync();
+  });
+
+  // Set tempo: type it, step it, or tap it.
+  const setBpm = (b) => {
+    prefs.easyBpm = Math.round(Math.min(240, Math.max(40, b)));
+    els.easyBpm.value = prefs.easyBpm;
+    if (engine) engine.settings.easyBpm = prefs.easyBpm;
+    savePrefs();
+  };
+  els.easyBpm.value = prefs.easyBpm;
+  els.easyBpm.addEventListener('change', () => setBpm(Number(els.easyBpm.value) || prefs.easyBpm));
+  els.bpmDown.addEventListener('click', () => setBpm(prefs.easyBpm - 1));
+  els.bpmUp.addEventListener('click', () => setBpm(prefs.easyBpm + 1));
+  let taps = [];
+  els.tap.addEventListener('pointerdown', () => {
+    const t = performance.now() / 1000;
+    if (taps.length && t - taps[taps.length - 1] > 2) taps = []; // a long pause starts a new count
+    taps.push(t);
+    if (taps.length > 5) taps.shift();
+    if (taps.length >= 2) setBpm((60 * (taps.length - 1)) / (taps[taps.length - 1] - taps[0]));
+    els.tap.classList.add('hit');
+    setTimeout(() => els.tap.classList.remove('hit'), 90);
+  });
+
+  const paintFeel = () => {
+    els.feelAmtRow.hidden = prefs.feel === 'straight';
+    els.feelAmt.value = Math.round(prefs.feelAmount * 100);
+    els.feelAmtTxt.textContent = `${Math.round(prefs.feelAmount * 100)}%`;
+  };
+  selector(els.feel, () => prefs.feel, (v) => {
+    prefs.feel = v;
+    if (engine) engine.settings.feel = v;
+    paintFeel();
+  });
+  els.feelAmt.addEventListener('input', () => {
+    prefs.feelAmount = Number(els.feelAmt.value) / 100;
+    if (engine) engine.settings.feelAmount = prefs.feelAmount;
+    paintFeel();
+    savePrefs();
+  });
+  paintFeel();
   els.sync.addEventListener('click', () => {
     prefs.sync = !prefs.sync;
     engine?.setSync(prefs.sync);
@@ -488,7 +551,7 @@ function updatePanel(now) {
     const on = tr.cycle && tr.anchor !== null && (((now - tr.anchor) / tr.cycle) % 1 + 1) % 1 < 0.14;
     el.classList.toggle('on', !!on);
   };
-  if (prefs.sync) light(els.lightS, v.tempo.shared);
+  if (v.sync) light(els.lightS, v.tempo.shared);
   else { light(els.lightL, v.tempo.left); light(els.lightR, v.tempo.right); }
   if (now - lastPanel < 0.1) return;
   lastPanel = now;
@@ -505,7 +568,8 @@ function updatePanel(now) {
     name.textContent = hv.gesture ? GESTURES[hv.gesture].label : seen ? 'In view, no shape' : 'Not in view';
     const mode = hv.gesture ? prefs.slots[hv.gesture].mode : null;
     st.textContent = !hv.gesture ? '' : mode !== 'motion' ? (mode === 'loop' ? 'looping' : 'played once')
-      : hv.auto ? 'holding still, keeping time' : engine.hands[s].shook ? 'playing' : 'ready: shake or punch';
+      : v.easy ? (hv.easyOn ? 'playing on the set tempo' : 'ready: shake or punch')
+        : hv.auto ? 'holding still, keeping time' : engine.hands[s].shook ? 'playing' : 'ready: shake or punch';
   }
 }
 

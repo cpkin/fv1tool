@@ -213,3 +213,63 @@ describe('other play modes', () => {
     expect(hits).toHaveLength(1);
   });
 });
+
+describe('easy mode (set tempo, moving turns the sound on)', () => {
+  const easy = (extra = {}) => ({ tempoMode: 'easy', easyBpm: 120, ...extra });
+  const near = (v, target, tol) => Math.abs(v - target) < tol;
+
+  it('plays exactly on the set tempo whatever speed you shake at', () => {
+    const frame = scenario([{ slot: 'left', gesture: 'pinch', from: 0.5, to: 7, bpm: 97, shakeUntil: 7 }]);
+    const { engine, hits } = perform(frame, 7, { settings: easy() });
+    expect(engine.view().tempo.shared.bpm).toBe(120);
+    const left = hits.filter((h) => h.slot === 'left' && h.time < 6.9);
+    // The shape takes a moment to register, so the first full stroke is the one ending at three quarters of a cycle.
+    expect(left[0].time).toBeLessThan(0.5 + 0.75 * (60 / 97) + 0.12); // and it plays right away
+    for (const g of gaps(left)) expect(near(g, 0.25, 0.002)).toBe(true);
+  });
+
+  it('keeps going for slow shaking at a fast set tempo, and stops soon after you stop moving', () => {
+    const frame = scenario([{ slot: 'left', gesture: 'pinch', from: 0.5, to: 9, bpm: 60, shakeUntil: 5 }]);
+    const { hits } = perform(frame, 9, { settings: easy({ easyBpm: 150 }) });
+    const playing = hits.filter((h) => h.time > 1.5 && h.time < 5);
+    for (const g of gaps(playing)) expect(near(g, 0.2, 0.002)).toBe(true);
+    const last = Math.max(...hits.map((h) => h.time));
+    expect(last).toBeGreaterThan(5);
+    expect(last).toBeLessThan(5.8);
+  });
+
+  it('a second hand joins on the next beat', () => {
+    const frame = scenario([
+      { slot: 'left', gesture: 'pinch', from: 0.5, to: 8, bpm: 100, shakeUntil: 8 },
+      { slot: 'right', gesture: 'fist', from: 2.33, to: 8, bpm: 85, shakeUntil: 8, amplitude: 0.5 },
+    ]);
+    const { engine, hits } = perform(frame, 8, { settings: easy() });
+    const a = engine.easyAnchor;
+    const right = hits.filter((h) => h.slot === 'right');
+    expect(right.length).toBeGreaterThan(8);
+    for (const h of right) {
+      const beats = (h.time - a) / 0.5;
+      expect(near(beats, Math.round(beats), 0.004)).toBe(true);
+    }
+  });
+
+  it('swing pushes the second hit of each beat to three quarters of the way through at full amount', () => {
+    const frame = scenario([{ slot: 'left', gesture: 'pinch', from: 0.5, to: 6, bpm: 110, shakeUntil: 6 }]);
+    const { hits } = perform(frame, 6, { settings: easy({ feel: 'swing', feelAmount: 1 }) });
+    const g = gaps(hits.filter((h) => h.time < 5.9));
+    g.forEach((v, i) => expect(near(v, i % 2 === 0 ? 0.375 : 0.125, 0.002)).toBe(true));
+  });
+
+  for (const [feel, sign] of [['behind', 1], ['ahead', -1]]) {
+    it(`${feel === 'behind' ? 'behind' : 'in front of'} the beat moves hits an eighth of a beat ${feel === 'behind' ? 'after' : 'before'} the click`, () => {
+      const frame = scenario([{ slot: 'left', gesture: 'pinch', from: 0.5, to: 6, bpm: 110, shakeUntil: 6 }]);
+      const { hits, clicks } = perform(frame, 6, { settings: easy({ feel, feelAmount: 1, click: 'playing' }) });
+      const accents = hits.filter((h) => h.accent && h.time > 1.5 && h.time < 5.5);
+      expect(clicks.length).toBeGreaterThan(5);
+      for (const h of accents) {
+        const nearest = clicks.reduce((b, c) => (Math.abs(c.time - h.time) < Math.abs(b.time - h.time) ? c : b));
+        expect(near(h.time - nearest.time, sign * 0.0625, 0.002)).toBe(true);
+      }
+    });
+  }
+});

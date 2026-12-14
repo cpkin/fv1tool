@@ -15,6 +15,14 @@ Hand gestures as instruments. The gesture picks the sound and the motion plays i
   your tempo, picking up exactly where your playing left off. Open the hand to stop.
 - **Sync hands** (on by default, on the main screen): one shared tempo from both hands, and a held hand follows
   the other hand's beat. Off: each hand measures and keeps its own tempo (two readouts, two click pitches).
+- **Easy mode** (Tempo: From motion / Easy, next to the tempo number): you set the tempo (type it, step it, or
+  click Tap in rhythm), default 120. Moving starts the sound and stopping ends it (after 0.3 s still, or 1 s without
+  a change of direction); your strokes never change the tempo. The first hand's first stroke plays right away and
+  starts the beat grid; a second hand joins on the next beat. Both hands share the tempo. The shaker's two hits per
+  beat stay evenly spaced unless a feel is chosen.
+- **Feel** (easy mode only, both gestures together): Straight, Swing (second hit of each beat moves from halfway to
+  three quarters through the beat at 100%), Behind or In front of the beat (every hit moves up to an eighth of a
+  beat later or earlier; the click stays on the beat), with an Amount slider.
 - **Tempo display**: number, flashing beat light, metronome click (Off / While playing / Always) with level.
 - **Reassignable sounds** per gesture: 8 built-in sounds or your own audio file. Play mode per gesture: when you
   move (default), once on making the shape, or looping while held. Hits: both directions or one.
@@ -27,7 +35,9 @@ Hand gestures as instruments. The gesture picks the sound and the motion plays i
 - Click default is "While playing" (not running when no shape is held).
 - With sync off, the right hand's click is the lower pitch.
 - Custom audio files are not remembered between visits (kits come next).
-- Hit sounds trigger the moment a turn is seen; nothing is nudged onto the beat (you chose not to quantize).
+- Hit sounds trigger the moment a turn is seen; nothing is nudged onto the beat in "from motion" mode.
+- Feel only applies in easy mode, and the Amount slider is shared by all three feels.
+- Shapes are judged from MediaPipe's real 3D hand points, so a pinch held with the palm tilted still counts.
 
 ## Known limits
 

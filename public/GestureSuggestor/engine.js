@@ -38,6 +38,8 @@ export const DEFAULT_TUNING = {
   smoothCutoff: 6.0, // smoothing filter: lowest cutoff in Hz (more = less lag, more jitter)
   smoothBeta: 0.3, // smoothing filter: how fast the cutoff opens up with speed
   graceFrac: 0.35, // a missing stroke this late (fraction of the hit spacing) also switches to auto-play
+  easyStopTime: 0.3, // easy mode: seconds of holding still before the sound stops
+  easyStopNoTurn: 1.0, // easy mode: seconds without a change of direction before the sound stops
   // Tempo
   minBpm: 40,
   maxBpm: 240,
@@ -48,6 +50,11 @@ export const DEFAULT_SETTINGS = {
   sync: true,
   keepPlayingWhenStill: true,
   click: 'playing', // 'off' | 'playing' | 'always'
+  // Tempo: 'motion' measures it from your movement. 'easy' uses a set tempo; moving just turns the sound on.
+  tempoMode: 'motion',
+  easyBpm: 120,
+  feel: 'straight', // easy mode only: 'straight' | 'swing' | 'behind' | 'ahead'
+  feelAmount: 0.5, // 0..1
   slots: {
     pinch: { mode: 'motion', hitsPerBeat: 2 }, // mode: 'motion' | 'once' | 'loop'
     fist: { mode: 'motion', hitsPerBeat: 1 },
@@ -328,6 +335,9 @@ function newHand() {
     lastSeenT: -Infinity,
     auto: false,
     hits: 0,
+    easyOn: false, // easy mode: this hand is playing on the set-tempo grid
+    easyGridT: -Infinity, // easy mode: grid time of this hand's last hit (-Infinity = waiting for the next beat)
+    lastTurnT: -Infinity,
     scores: null,
     geometry: null,
   };
@@ -344,10 +354,30 @@ export class GestureEngine {
     this.strokes = {};
     this.tempo = { left: new TempoTracker(), right: new TempoTracker(), shared: new TempoTracker() };
     this.lastClick = { left: -Infinity, right: -Infinity, shared: -Infinity };
+    this.easyAnchor = null; // easy mode: time of a beat on the set-tempo grid
     for (const s of SLOTS) {
       this.hands[s] = newHand();
       this.latches[s] = new GestureLatch();
       this.strokes[s] = new StrokeDetector(makeFilter);
+    }
+  }
+
+  get easy() { return this.settings.tempoMode === 'easy'; }
+  easyBeat() { return 60 / this.settings.easyBpm; }
+
+  /**
+   * Easy mode feel: how far (seconds) grid hit number k is moved from the grid.
+   * Swing pushes the second hit of each beat later (from evenly spaced to three quarters of the way through the beat).
+   * Behind / in front of the beat moves every hit later / earlier by up to an eighth of a beat. The click stays put.
+   */
+  feelOffset(k, perBeat) {
+    const beat = this.easyBeat();
+    const a = Math.min(1, Math.max(0, this.settings.feelAmount));
+    switch (this.settings.feel) {
+      case 'swing': return perBeat === 2 && ((k % 2) + 2) % 2 === 1 ? a * 0.25 * beat : 0;
+      case 'behind': return (a * beat) / 8;
+      case 'ahead': return (-a * beat) / 8;
+      default: return 0;
     }
   }
 
@@ -400,6 +430,7 @@ export class GestureEngine {
       const g = h.geometry;
       if (t - (this.strokes[slot].prev?.t ?? -Infinity) > 0.15) this.strokes[slot].reset(); // tracking gap
       const turn = this.strokes[slot].update(t, g.palm, g.size, tu);
+      if (this.easy) { this.easyStep(slot, t, turn, out); continue; }
       if (turn) this.onTurn(slot, t, turn, out);
       this.checkAuto(slot, t);
     }
@@ -414,7 +445,33 @@ export class GestureEngine {
     h.firstDir = null;
     h.lastAccentT = null;
     h.auto = false;
+    h.easyOn = false;
     this.strokes[slot].reset();
+  }
+
+  /** Easy mode, one camera frame for one hand: moving turns the hand on, stopping turns it off. */
+  easyStep(slot, t, turn, out) {
+    const h = this.hands[slot];
+    if (turn) {
+      h.lastTurnT = t;
+      if (h.easyOn) return;
+      h.easyOn = true;
+      h.shook = true;
+      const perBeat = this.settings.slots[h.gesture].hitsPerBeat;
+      if (SLOTS.some((s) => s !== slot && this.hands[s].easyOn)) {
+        h.easyGridT = -Infinity; // the other hand is already playing: join on its next beat
+        return;
+      }
+      // Nobody else playing: the first stroke plays right away and the beat grid starts there.
+      this.easyAnchor = t - this.feelOffset(0, perBeat);
+      h.easyGridT = this.easyAnchor;
+      out.hits.push(this.hit(slot, t, true));
+      return;
+    }
+    const tu = this.tuning;
+    if (h.easyOn && (this.strokes[slot].stillFor(t) >= tu.easyStopTime || t - h.lastTurnT > tu.easyStopNoTurn)) {
+      h.easyOn = false;
+    }
   }
 
   hit(slot, time, accent) {
@@ -470,6 +527,10 @@ export class GestureEngine {
    */
   schedule(t, horizon) {
     const out = { hits: [], clicks: [] };
+    if (this.easy) {
+      this.scheduleEasy(t, horizon, out);
+      return out;
+    }
     for (const slot of SLOTS) {
       const h = this.hands[slot];
       if (!h.auto || !h.gesture) continue;
@@ -507,16 +568,52 @@ export class GestureEngine {
     return out;
   }
 
+  scheduleEasy(t, horizon, out) {
+    const beat = this.easyBeat();
+    for (const slot of SLOTS) {
+      const h = this.hands[slot];
+      if (!h.easyOn || !h.gesture || this.easyAnchor === null) continue;
+      if (t - h.lastSeenT > this.tuning.lostTime) continue;
+      const perBeat = this.settings.slots[h.gesture].hitsPerBeat;
+      const iv = beat / perBeat;
+      const a = this.easyAnchor;
+      const waiting = h.easyGridT === -Infinity;
+      let k = Math.floor((t - a) / iv) - 1;
+      if (!waiting) k = Math.max(k, Math.ceil((h.easyGridT + 0.5 * iv - a) / iv));
+      while (a + k * iv + this.feelOffset(k, perBeat) < t - 0.02 || (waiting && k % perBeat !== 0)) k++;
+      const time = a + k * iv + this.feelOffset(k, perBeat);
+      if (time <= t + horizon) {
+        h.easyGridT = a + k * iv;
+        out.hits.push(this.hit(slot, time, perBeat === 1 || k % 2 === 0));
+      }
+    }
+    const mode = this.settings.click;
+    const playing = SLOTS.some((s) => this.hands[s].gesture);
+    if (mode === 'off' || (mode === 'playing' && !playing)) return;
+    if (this.easyAnchor === null) this.easyAnchor = t;
+    const after = Math.max(this.lastClick.shared + 0.5 * beat, t - 0.02);
+    const k = Math.ceil((after - this.easyAnchor) / beat);
+    const time = this.easyAnchor + k * beat;
+    if (time <= t + horizon) {
+      this.lastClick.shared = time;
+      out.clicks.push({ source: 'shared', time });
+    }
+  }
+
   /** Snapshot for the screen. */
   view() {
     const hands = {};
     for (const s of SLOTS) {
       const h = this.hands[s];
-      hands[s] = { gesture: h.gesture, auto: h.auto, scores: h.scores, hits: h.hits };
+      hands[s] = { gesture: h.gesture, auto: !this.easy && h.auto, easyOn: this.easy && h.easyOn, scores: h.scores, hits: h.hits };
     }
     const tempo = {};
-    for (const k of ['left', 'right', 'shared']) tempo[k] = { bpm: this.tempo[k].bpm, cycle: this.tempo[k].cycle, anchor: this.tempo[k].anchor };
-    return { hands, tempo, sync: this.settings.sync };
+    for (const k of ['left', 'right', 'shared']) {
+      tempo[k] = this.easy
+        ? { bpm: this.settings.easyBpm, cycle: this.easyBeat(), anchor: this.easyAnchor }
+        : { bpm: this.tempo[k].bpm, cycle: this.tempo[k].cycle, anchor: this.tempo[k].anchor };
+    }
+    return { hands, tempo, sync: this.easy || this.settings.sync, easy: this.easy };
   }
 
   setSync(on) { this.settings.sync = on; }

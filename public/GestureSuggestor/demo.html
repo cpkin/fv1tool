@@ -69,6 +69,12 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
 .bpm.r .light.on{background:var(--cool);box-shadow:0 0 14px var(--cool);border-color:var(--cool)}
 .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .row .lab{color:var(--mute);font-size:13px;min-width:4.5em}
+.easy{display:grid;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.easy input[type=number]{width:5.2em;height:34px;border-radius:7px;border:1px solid var(--line);background:var(--raise);padding:0 8px;font:600 16px var(--mono);text-align:center}
+.btn.step{width:34px;padding:0;font-size:18px}
+.btn.tap{margin-left:auto;font-weight:600}
+.btn.tap.hit{background:#2a1a0f;color:var(--warm);border-color:var(--warm)}
+.small{font-size:12px;color:var(--mute);margin:0}
 
 .sw{display:inline-flex;align-items:center;gap:10px;min-height:38px;padding:0 14px 0 10px;border-radius:20px;border:1px solid var(--line2);background:var(--raise);cursor:pointer;white-space:nowrap;font-weight:600}
 .sw i{width:34px;height:18px;border-radius:9px;background:#2b3036;position:relative;transition:background .2s;flex:none}
@@ -151,6 +157,37 @@ ol.howto{margin:0;padding-left:20px;color:#cfc8bc;font-size:13.5px;display:grid;
           <div class="bpm r"><span class="who">Right</span><span class="num" id="bpmR">--</span><span class="light" id="lightR"></span></div>
         </div>
         <div class="row">
+          <span class="lab">Tempo</span>
+          <div class="seg" id="tempoMode" role="group" aria-label="Where the tempo comes from">
+            <button type="button" data-v="motion">From motion</button>
+            <button type="button" data-v="easy">Easy (set tempo)</button>
+          </div>
+        </div>
+        <div class="easy" id="easyCtl" hidden>
+          <div class="row">
+            <span class="lab">Set</span>
+            <button class="btn step" id="bpmDown" type="button" aria-label="Slower">&minus;</button>
+            <input type="number" id="easyBpm" min="40" max="240" step="1" aria-label="Tempo in BPM">
+            <button class="btn step" id="bpmUp" type="button" aria-label="Faster">+</button>
+            <button class="btn tap" id="tap" type="button" title="Click in time to set the tempo">Tap</button>
+          </div>
+          <div class="row">
+            <span class="lab">Feel</span>
+            <div class="seg" id="feel" role="group" aria-label="Feel">
+              <button type="button" data-v="straight">Straight</button>
+              <button type="button" data-v="swing">Swing</button>
+              <button type="button" data-v="behind">Behind</button>
+              <button type="button" data-v="ahead">In front</button>
+            </div>
+          </div>
+          <div class="row" id="feelAmtRow">
+            <span class="lab">Amount</span>
+            <input type="range" id="feelAmt" min="0" max="100" step="1" aria-label="Feel amount">
+            <span class="small" id="feelAmtTxt"></span>
+          </div>
+          <p class="small">Moving starts the sound and stopping ends it. Your strokes do not change the tempo.</p>
+        </div>
+        <div class="row" id="syncRow">
           <button class="sw" id="sync" type="button" role="switch" aria-checked="true"><i></i>Sync hands <span class="sub" id="syncSub">one tempo for both</span></button>
         </div>
         <div class="row">
@@ -189,6 +226,7 @@ ol.howto{margin:0;padding-left:20px;color:#cfc8bc;font-size:13.5px;display:grid;
         <li>Bunch all five fingertips together (Italian pinch) and shake back and forth. Each change of direction plays the shaker.</li>
         <li>Make a fist and punch downward, like hitting a drum. Each punch plays the kick.</li>
         <li>Stop moving but keep the shape, and it keeps playing at your tempo. Open your hand to stop.</li>
+        <li>Easy mode: set a tempo instead. Moving plays on that beat; stopping stops.</li>
       </ol>
     </div>
 
