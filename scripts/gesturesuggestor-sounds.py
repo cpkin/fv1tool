@@ -4,12 +4,13 @@ Builds the GestureSuggestor built-in sound kit into public/GestureSuggestor/soun
 
 Every sound is modeled from how the real instrument makes noise rather than recorded:
   shaker      PhISEM particle model (beads hitting a shell), separate accent and back strokes
+  snap        finger snap: short crack, ring and skin thump
   kick        pitch-dropping drum head, beater click, low thud
   clap        several hand slaps a few milliseconds apart plus room tail
   hat         808-style metallic squares through high filters, short decay
   woodblock   three wood modes with fast decays and a strike click
   cowbell     808-style two-square cowbell
-  ukulele     Karplus-Strong plucked strings, C chord strummed downward
+  ukulele     Karplus-Strong plucked strings, C chord, separate down-strum and up-strum
   bowl        inharmonic singing-bowl partials with slow beating
   click-hi/lo metronome ticks
 
@@ -199,20 +200,26 @@ def pluck(freq, dur, seed, brightness=0.5):
     return out
 
 
-def ukulele(dur=2.2):
-    # C major on a G-C-E-A ukulele (0003): G4, C4, E4, C5, strummed downward.
+def ukulele(dur=2.2, up=False):
+    """C major on a G-C-E-A ukulele (0003): G4, C4, E4, C5.
+    Down-strum: strings hit top to bottom (G first), full and even.
+    Up-strum: bottom to top (C5 first), faster, lighter and brighter, with the last strings only grazed."""
     notes = [392.0, 261.63, 329.63, 523.25]
+    order = [3, 2, 1, 0] if up else [0, 1, 2, 3]
+    gap = 0.009 if up else 0.013
     x = np.zeros(int(dur * SR))
-    for i, f in enumerate(notes):
-        start = int(i * 0.013 * SR)
-        s = pluck(f, dur - i * 0.013, 40 + i)
-        x[start:start + len(s)] += s * (0.9 + 0.05 * i)
-    body = bandpass(x, 180, 5000)
+    for n, i in enumerate(order):
+        start = int(n * gap * SR)
+        level = [1.0, 0.85, 0.6, 0.45][n] if up else 0.9 + 0.05 * n
+        s = pluck(notes[i], dur - n * gap, (60 if up else 40) + i, brightness=0.75 if up else 0.5)
+        x[start:start + len(s)] += s * level
+    body = bandpass(x, 220 if up else 180, 6000 if up else 5000)
     t = t_axis(dur)
-    return body * np.exp(-t / 0.9)
+    return body * np.exp(-t / (0.75 if up else 0.9))
 
 
 write("ukulele-1", ukulele())
+write("ukulele-up-1", ukulele(up=True), peak_db=-3)
 
 
 # ---------------------------------------------------------------- singing bowl
@@ -229,6 +236,22 @@ def bowl(dur=6.0):
 
 
 write("bowl-1", bowl())
+
+
+# ---------------------------------------------------------------- finger snap
+def snap(seed, dur=0.18):
+    """The crack of the middle finger hitting the palm: a very short bright burst, a short ring, a little skin thump."""
+    rng = np.random.default_rng(seed)
+    t = t_axis(dur)
+    crack = highpass(rng.uniform(-1, 1, len(t)), 1400) * np.exp(-t / 0.0045)
+    ring = np.sin(2 * np.pi * (2300 + 200 * rng.random()) * t) * np.exp(-t / 0.012) * 0.35
+    thump = lowpass(rng.uniform(-1, 1, len(t)), 400) * np.exp(-t / 0.01) * 0.6
+    tail = bandpass(rng.uniform(-1, 1, len(t)), 1500, 6000) * np.exp(-t / 0.035) * 0.12
+    return np.minimum(1, t / 0.0004) * (crack + ring + thump + tail)
+
+
+write("snap-1", snap(91))
+write("snap-2", snap(92))
 
 
 # ---------------------------------------------------------------- metronome clicks

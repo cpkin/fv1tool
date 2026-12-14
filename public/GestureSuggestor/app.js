@@ -2,7 +2,7 @@
 //
 // Page, camera, hand tracking (MediaPipe) and sound (Tone.js). All decisions about what to play live in engine.js.
 
-import { GestureEngine, GESTURES, GESTURE_IDS, SLOTS, DEFAULT_TUNING } from './engine.js';
+import { GestureEngine, GESTURES, ALL_GESTURE_IDS, GESTURE_IDS, SLOTS, DEFAULT_TUNING, DEFAULT_SETTINGS } from './engine.js';
 
 const CDN = 'https://cdn.jsdelivr.net/npm';
 const MEDIAPIPE = `${CDN}/@mediapipe/tasks-vision@1.2.3`;
@@ -19,11 +19,19 @@ const LIBRARY = {
   hat: { label: 'Closed hi-hat', accent: ['hat-1'], db: -4 },
   woodblock: { label: 'Woodblock', accent: ['woodblock-1'], db: -3 },
   cowbell: { label: 'Cowbell', accent: ['cowbell-1'], db: -6 },
-  ukulele: { label: 'Ukulele strum (C)', accent: ['ukulele-1'] },
+  // byDirection: the down-strum plays on downward strokes and the up-strum on upward ones.
+  ukulele: { label: 'Ukulele strum (C)', accent: ['ukulele-1'], soft: ['ukulele-up-1'], byDirection: true },
+  snap: { label: 'Finger snap', accent: ['snap-1', 'snap-2'] },
   bowl: { label: 'Singing bowl', accent: ['bowl-1'], db: -4 },
 };
-const DEFAULT_SOUND = { pinch: 'shaker', fist: 'kick' };
-const HOW = { pinch: 'shake it', fist: 'punch down' };
+const DEFAULT_SOUND = {
+  pinch: 'shaker', fist: 'kick', palm: 'clap', peace: 'hat', point: 'woodblock',
+  thumbsUp: 'cowbell', shaka: 'ukulele', ok: 'snap', prayer: 'bowl',
+};
+const HOW = {
+  pinch: 'shake it', fist: 'punch down', palm: 'wave', peace: 'shake', point: 'jab',
+  thumbsUp: 'pump', shaka: 'strum', ok: 'shake', prayer: 'both palms together',
+};
 const HAND_COLOR = { left: '#ff9d5c', right: '#cfe6ff' };
 const CONNECTIONS = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12],
   [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]];
@@ -48,16 +56,13 @@ function loadPrefs() {
     sync: true, click: 'playing', clickDb: -12, swapHands: false, skeleton: true, scores: false,
     keepPlayingWhenStill: true, tuning: {},
     tempoMode: 'motion', easyBpm: 120, feel: 'straight', feelAmount: 0.5,
-    slots: {
-      pinch: { sound: 'shaker', mode: 'motion', hitsPerBeat: 2, db: 0 },
-      fist: { sound: 'kick', mode: 'motion', hitsPerBeat: 1, db: 0 },
-    },
+    slots: Object.fromEntries(ALL_GESTURE_IDS.map((g) => [g, { sound: DEFAULT_SOUND[g], ...DEFAULT_SETTINGS.slots[g], db: 0 }])),
   };
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
     if (saved) {
       Object.assign(base, saved, { slots: { ...base.slots, ...saved.slots }, tuning: { ...saved.tuning } });
-      for (const g of GESTURE_IDS) if (!LIBRARY[base.slots[g].sound]) base.slots[g].sound = DEFAULT_SOUND[g];
+      for (const g of ALL_GESTURE_IDS) if (!LIBRARY[base.slots[g].sound]) base.slots[g].sound = DEFAULT_SOUND[g];
     }
   } catch { /* storage can be unavailable; defaults are fine */ }
   return base;
@@ -81,10 +86,7 @@ function makeEngine() {
       feel: prefs.feel,
       feelAmount: prefs.feelAmount,
       keepPlayingWhenStill: prefs.keepPlayingWhenStill,
-      slots: {
-        pinch: { mode: prefs.slots.pinch.mode, hitsPerBeat: prefs.slots.pinch.hitsPerBeat },
-        fist: { mode: prefs.slots.fist.mode, hitsPerBeat: prefs.slots.fist.hitsPerBeat },
-      },
+      slots: Object.fromEntries(ALL_GESTURE_IDS.map((g) => [g, { mode: prefs.slots[g].mode, hitsPerBeat: prefs.slots[g].hitsPerBeat }])),
     },
   });
   engine.tuning = tuning; // the tuning panel edits this object directly
@@ -100,7 +102,7 @@ async function initAudio() {
   Tone.setContext(new Tone.Context({ latencyHint: 'interactive', lookAhead: 0 }));
   await Tone.start();
   const limiter = new Tone.Limiter(-1).toDestination();
-  for (const g of GESTURE_IDS) audio.channels[g] = new Tone.Volume(prefs.slots[g].db).connect(limiter);
+  for (const g of ALL_GESTURE_IDS) audio.channels[g] = new Tone.Volume(prefs.slots[g].db).connect(limiter);
   audio.click = new Tone.Volume(prefs.clickDb).connect(limiter);
   const names = new Set(['click-hi', 'click-lo']);
   for (const s of Object.values(LIBRARY)) [...s.accent, ...(s.soft || [])].forEach((n) => names.add(n));
@@ -111,11 +113,12 @@ async function initAudio() {
   });
 }
 
-function buffersFor(gesture, accent) {
+function buffersFor(gesture, accent, down) {
   const custom = audio.custom[gesture];
   if (prefs.slots[gesture].sound === 'file' && custom) return { list: [custom], db: 0 };
   const lib = LIBRARY[prefs.slots[gesture].sound] || LIBRARY[DEFAULT_SOUND[gesture]];
-  const names = !accent && lib.soft ? lib.soft : lib.accent;
+  const main = lib.byDirection && down !== undefined ? down : accent;
+  const names = !main && lib.soft ? lib.soft : lib.accent;
   return { list: names.map((n) => audio.bank.get(n)), db: lib.db || 0 };
 }
 
@@ -125,9 +128,9 @@ function audioTime(t) {
   return Math.max(ctx.currentTime, ctx.currentTime + (t - performance.now() / 1000));
 }
 
-function playHit(gesture, t, accent) {
+function playHit(gesture, t, accent, down, slot) {
   if (!Tone || !gesture) return;
-  const { list, db } = buffersFor(gesture, accent);
+  const { list, db } = buffersFor(gesture, accent, down);
   if (!list.length) return;
   const key = gesture + (accent ? 'a' : 's');
   audio.rr[key] = ((audio.rr[key] || 0) + 1) % list.length; // rotate through variations
@@ -136,27 +139,28 @@ function playHit(gesture, t, accent) {
   const src = new Tone.ToneBufferSource(list[audio.rr[key]]).connect(gain);
   src.onended = () => { src.dispose(); gain.dispose(); };
   src.start(audioTime(t));
-  flashSlot(gesture);
+  flashSlot(gesture, slot);
 }
 
-function startLoop(slot, gesture) {
+/** Loop mode repeats the sound while held; ring mode plays it once. Either way it fades out when you let go. */
+function startLoop(slot, gesture, loop = true) {
   stopLoop(slot);
   const { list, db } = buffersFor(gesture, true);
   if (!list.length) return;
   const p = new Tone.Player(list[0]).connect(audio.channels[gesture]);
-  p.loop = true;
+  p.loop = loop;
   p.volume.value = db;
-  p.fadeIn = 0.02;
-  p.fadeOut = 0.12;
+  p.fadeIn = 0.01;
+  p.fadeOut = loop ? 0.12 : 0.6;
   p.start();
   audio.loops[slot] = p;
-  flashSlot(gesture);
+  flashSlot(gesture, slot);
 }
 function stopLoop(slot) {
   const p = audio.loops[slot];
   if (!p) return;
-  p.stop();
-  setTimeout(() => p.dispose(), 400);
+  if (p.state === 'started') p.stop();
+  setTimeout(() => p.dispose(), 1000);
   audio.loops[slot] = null;
 }
 
@@ -168,11 +172,14 @@ function playClick(source, t) {
 }
 
 function handle(ev) {
-  for (const h of ev.hits) playHit(h.gesture, h.time, h.accent);
+  for (const h of ev.hits) playHit(h.gesture, h.time, h.accent, h.down, h.slot);
   for (const l of ev.loopStops || []) stopLoop(l.slot);
-  for (const l of ev.loopStarts || []) startLoop(l.slot, l.gesture);
+  for (const l of ev.loopStarts || []) startLoop(l.slot, l.gesture, l.loop !== false);
   for (const c of ev.clicks || []) playClick(c.source, c.time);
-  if (SIM) for (const h of ev.hits) simStats.hits[h.slot]++;
+  if (SIM) {
+    for (const h of ev.hits) simStats.hits[h.slot] = (simStats.hits[h.slot] || 0) + 1;
+    for (const l of ev.loopStarts || []) simStats.rings[l.gesture] = (simStats.rings[l.gesture] || 0) + 1;
+  }
 }
 
 // ---------------------------------------------------------------- hands: camera or simulation
@@ -183,7 +190,7 @@ let latestHands = [];
 let simFrame = null;
 let simStart = 0;
 let simNext = 0;
-const simStats = { hits: { left: 0, right: 0 } };
+const simStats = { hits: { left: 0, right: 0 }, rings: {} };
 
 async function initCamera() {
   status('Asking for the camera…');
@@ -306,7 +313,7 @@ function draw(now) {
     const glow = Math.max(0, 1 - (now - hitGlow[hand.slot]) / 0.18);
     const palm = [0, 5, 9, 13, 17].map((i) => pts[i]).reduce((a, b) => [a[0] + b[0] / 5, a[1] + b[1] / 5], [0, 0]);
     const size = Math.hypot(pts[0][0] - pts[9][0], pts[0][1] - pts[9][1]);
-    if (hv.gesture) {
+    if (hv.gesture || view.prayer) {
       ctx2d.strokeStyle = color;
       ctx2d.lineWidth = (1.5 + glow * 4) * dpr;
       ctx2d.globalAlpha = 0.35 + glow * 0.65;
@@ -316,7 +323,9 @@ function draw(now) {
       ctx2d.globalAlpha = 1;
     }
     // Label under the wrist.
-    const label = hv.gesture ? `${GESTURES[hv.gesture].label}${hv.auto ? ' · keeping time' : ''}` : (hand.slot === 'left' ? 'Left hand' : 'Right hand');
+    if (view.prayer && hand.slot === 'right') continue; // one "Prayer" label for both hands
+    const label = view.prayer ? 'Prayer'
+      : hv.gesture ? `${GESTURES[hv.gesture].label}${hv.auto ? ' · keeping time' : ''}` : (hand.slot === 'left' ? 'Left hand' : 'Right hand');
     ctx2d.font = `${13 * dpr}px Helvetica Neue, Helvetica, Arial, sans-serif`;
     ctx2d.textAlign = 'center';
     ctx2d.fillStyle = 'rgba(5,6,7,.7)';
@@ -328,7 +337,9 @@ function draw(now) {
     if (prefs.scores && hv.scores) {
       ctx2d.fillStyle = '#9b968d';
       ctx2d.font = `${11 * dpr}px ui-monospace, Menlo, monospace`;
-      ctx2d.fillText(`pinch ${hv.scores.pinch.toFixed(2)}  fist ${hv.scores.fist.toFixed(2)}  straight ${hv.scores.straight.toFixed(2)}  tips ${hv.scores.spread.toFixed(2)}  thumb ${hv.scores.thumbGap.toFixed(2)}`, pts[0][0], ly + 17 * dpr);
+      const top = GESTURE_IDS.map((id) => [id, hv.scores[id]]).sort((a, b) => b[1] - a[1]).slice(0, 3)
+        .map(([id, v]) => `${id} ${v.toFixed(2)}`).join('  ');
+      ctx2d.fillText(`${top}  |  straight ${hv.scores.straight.toFixed(2)}  tips ${hv.scores.spread.toFixed(2)}  thumb ${hv.scores.thumbGap.toFixed(2)}`, pts[0][0], ly + 17 * dpr);
     }
   }
 }
@@ -342,7 +353,7 @@ function status(text, bad = false) {
 const slotEls = {};
 function buildSlots() {
   const tpl = $('slotTpl');
-  for (const g of GESTURE_IDS) {
+  for (const g of ALL_GESTURE_IDS) {
     const node = tpl.content.firstElementChild.cloneNode(true);
     const q = (s) => node.querySelector(s);
     q('h4').textContent = GESTURES[g].label;
@@ -352,6 +363,10 @@ function buildSlots() {
     sel.add(new Option('Your own file…', 'file'));
     sel.value = prefs.slots[g].sound;
     let previous = sel.value;
+    const cur = q('.cur');
+    const paintCur = () => { cur.textContent = prefs.slots[g].sound === 'file' ? 'Your file' : LIBRARY[prefs.slots[g].sound]?.label || ''; };
+    paintCur();
+    sel.addEventListener('change', paintCur);
     sel.addEventListener('change', () => {
       if (sel.value === 'file') { q('.pick').click(); sel.value = previous; return; }
       prefs.slots[g].sound = previous = sel.value;
@@ -370,6 +385,7 @@ function buildSlots() {
         if (![...sel.options].some((o) => o.value === 'file')) sel.add(new Option('Your own file…', 'file'));
         sel.value = previous = 'file';
         prefs.slots[g].sound = 'file';
+        paintCur();
         q('.file').textContent = `Your file: ${f.name} (not saved; load it again next visit)`;
         q('.file').hidden = false;
       } catch {
@@ -383,6 +399,7 @@ function buildSlots() {
       playHit(g, performance.now() / 1000, true);
     });
     const mode = q('.mode');
+    if (GESTURES[g].twoHands) mode.querySelector('option[value=motion]').remove(); // nothing to shake
     mode.value = prefs.slots[g].mode;
     const per = q('.per');
     per.hidden = mode.value !== 'motion';
@@ -413,13 +430,15 @@ function buildSlots() {
   }
 }
 
-function flashSlot(g) {
+function flashSlot(g, slot) {
+  const now = performance.now() / 1000;
+  if (slot === 'both') SLOTS.forEach((s) => { hitGlow[s] = now; });
+  else if (slot) hitGlow[slot] = now;
   const f = slotEls[g]?.flash;
   if (!f) return;
   f.classList.add('on');
   clearTimeout(f._t);
   f._t = setTimeout(() => f.classList.remove('on'), 90);
-  for (const s of SLOTS) if (engine?.hands[s].gesture === g) hitGlow[s] = performance.now() / 1000;
 }
 
 /** Wire a row of buttons that behaves like a selector. */
@@ -567,9 +586,14 @@ function updatePanel(now) {
     const seen = latestHands.some((x) => x.slot === s);
     const name = s === 'left' ? els.handL : els.handR;
     const st = s === 'left' ? els.handLs : els.handRs;
+    if (v.prayer) {
+      name.textContent = 'Prayer (both hands)';
+      st.textContent = prefs.slots.prayer.mode === 'loop' ? 'looping' : 'ringing';
+      continue;
+    }
     name.textContent = hv.gesture ? GESTURES[hv.gesture].label : seen ? 'In view, no shape' : 'Not in view';
     const mode = hv.gesture ? prefs.slots[hv.gesture].mode : null;
-    st.textContent = !hv.gesture ? '' : mode !== 'motion' ? (mode === 'loop' ? 'looping' : 'played once')
+    st.textContent = !hv.gesture ? '' : mode !== 'motion' ? ({ loop: 'looping', ring: 'ringing' }[mode] || 'played once')
       : v.easy ? (hv.easyOn ? 'playing on the set tempo' : 'ready: shake or punch')
         : hv.auto ? 'holding still, keeping time' : engine.hands[s].shook ? 'playing' : 'ready: shake or punch';
   }
@@ -608,7 +632,7 @@ async function start() {
     }
     els.intro.hidden = true;
     running = true;
-    status(SIM ? 'Simulated hands: a shaker on the left hand, then a kick on the right' : 'Show your hands to the camera');
+    status(SIM ? 'Simulated hands: shaker on the left, kick on the right, then both palms together' : 'Show your hands to the camera');
   } catch (e) {
     const name = e?.name;
     const msg = name === 'NotAllowedError' ? 'Camera permission was turned down. Allow the camera for this page in your browser and try again.'

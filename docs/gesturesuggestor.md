@@ -5,6 +5,24 @@ Hand gestures as instruments. The gesture picks the sound and the motion plays i
 
 ## What the proof of concept does
 
+**The kit** (defaults; every sound and play mode can be changed per gesture):
+
+| Gesture | Sound | Plays when you | Hits per back-and-forth |
+|---|---|---|---|
+| Italian pinch | Shaker | shake | 2 |
+| Fist | Kick drum | punch down | 1 |
+| Open palm | Hand clap | wave | 1 |
+| Peace | Closed hi-hat | shake | 2 |
+| Point | Woodblock | jab down or sideways | 1 |
+| Thumbs up | Cowbell | pump | 1 |
+| Shaka | Ukulele strum (down-strum on downward strokes, up-strum on upward) | strum | 2 |
+| OK | Finger snap | shake | 1 |
+| Prayer (both hands) | Singing bowl | press palms together: rings once, fades when hands part | - |
+
+Fist, open palm, peace, point and thumbs up come from MediaPipe's own recognizer, each backed up by a finger-position
+check. Pinch, shaka and OK come only from finger positions. Prayer needs both hands flat with palm centers close
+together; while it forms, one-hand shapes are switched off.
+
 - Two gestures: **Italian pinch** (shaker) and **fist** (kick drum). Up to two hands at once.
 - **Shake to play.** Every change of direction is a "turn." The shaker plays on both directions; the kick plays
   only on strokes in the same direction as your first stroke (punch downward). Forming a shape without moving is
@@ -35,6 +53,8 @@ Hand gestures as instruments. The gesture picks the sound and the motion plays i
 - Click default is "While playing" (not running when no shape is held).
 - With sync off, the right hand's click is the lower pitch.
 - Custom audio files are not remembered between visits (kits come next).
+- OK plays one snap per back-and-forth. Ring mode fades out over 0.6 s when you let go.
+- Sound settings are collapsed into one line per gesture; click a gesture to change it.
 - Hit sounds trigger the moment a turn is seen; nothing is nudged onto the beat in "from motion" mode.
 - Feel only applies in easy mode, and the Amount slider is shared by all three feels.
 - Shapes are judged from MediaPipe's real 3D hand points, so a pinch held with the palm tilted still counts.
@@ -70,8 +90,7 @@ Libraries (loaded from jsDelivr at pinned versions): MediaPipe Tasks Vision 1.2.
 ## Next
 
 1. Real-hand tuning pass on the pinch and fist thresholds.
-2. The rest of the kit: open palm (clap), peace (hi-hat), point (woodblock), thumbs up (cowbell), shaka (ukulele),
-   OK 👌 (sound to be decided), prayer (singing bowl).
+2. Real-hand tuning pass on the new shapes (shaka, OK and prayer especially).
 3. Advanced mode: pointing hand height sets pitch on a selectable scale, the other hand sets tempo.
 4. Saved kits.
 5. Landing page at fv1tool.com/GestureSuggestor/ (the iframe will need `allow="camera"`).

@@ -294,3 +294,61 @@ describe('easy mode (set tempo, moving turns the sound on)', () => {
     });
   }
 });
+
+describe('the full kit', () => {
+  const shake = (gesture, extra = {}) => scenario([{ slot: 'right', gesture, from: 0.5, to: 7, bpm: 100, shakeUntil: 7, amplitude: 0.45, ...extra }]);
+  const cases = [
+    ['palm', 1], ['peace', 2], ['point', 1], ['thumbsUp', 1], ['shaka', 2], ['ok', 1],
+  ];
+  for (const [gesture, perBeat] of cases) {
+    it(`${gesture}: recognized while moving, ${perBeat} hit${perBeat > 1 ? 's' : ''} per back-and-forth`, () => {
+      const { engine, hits } = perform(shake(gesture), 7);
+      const w = between(hits, 2, 6.5, 'right');
+      expect(w.every((h) => h.gesture === gesture)).toBe(true);
+      expect(Math.abs(w.length - (perBeat * 4.5 * 100) / 60)).toBeLessThanOrEqual(1.5);
+      expect(engine.view().tempo.shared.bpm).toBeGreaterThan(96);
+      expect(engine.view().tempo.shared.bpm).toBeLessThan(104);
+    });
+  }
+
+  it('shaka plays the down-strum on downward strokes and the up-strum on upward ones', () => {
+    const { hits } = perform(shake('shaka'), 7);
+    const w = between(hits, 2, 6.5, 'right');
+    expect(w.filter((h) => h.down).length).toBeGreaterThan(5);
+    expect(w.filter((h) => h.down === false).length).toBeGreaterThan(5);
+    w.slice(1).forEach((h, i) => expect(h.down).toBe(!w[i].down)); // alternating
+  });
+
+  it('prayer: palms together ring the bowl once, the single-hand shapes stay quiet, parting fades it', () => {
+    const frame = scenario([
+      { slot: 'left', gesture: 'prayer', from: 0.5, to: 4, bpm: 60, shakeUntil: 0.5, center: [0.52, 0.55], mp: 'Open_Palm' },
+      { slot: 'right', gesture: 'prayer', from: 0.5, to: 4, bpm: 60, shakeUntil: 0.5, center: [0.48, 0.55], mp: 'Open_Palm' },
+    ]);
+    const engine = new GestureEngine({ makeFilter });
+    const starts = [], stops = [], hits = [];
+    for (let i = 0; i < 180; i++) {
+      const t = i / 30;
+      const out = engine.update(t, frame(t), ASPECT);
+      starts.push(...out.loopStarts); stops.push(...out.loopStops); hits.push(...out.hits);
+      if (t > 1 && t < 3.9) {
+        expect(engine.view().prayer).toBe(true);
+        expect(engine.view().hands.left.gesture).toBe(null);
+        expect(engine.view().hands.right.gesture).toBe(null);
+      }
+    }
+    expect(starts).toEqual([{ slot: 'both', gesture: 'prayer', loop: false }]);
+    expect(stops.filter((s) => s.gesture === 'prayer')).toHaveLength(1);
+    expect(hits).toHaveLength(0);
+  });
+
+  it('two open hands apart are not a prayer', () => {
+    const frame = scenario([
+      { slot: 'left', gesture: 'prayer', from: 0.5, to: 4, bpm: 60, shakeUntil: 0.5, mp: 'Open_Palm' },
+      { slot: 'right', gesture: 'prayer', from: 0.5, to: 4, bpm: 60, shakeUntil: 0.5, mp: 'Open_Palm' },
+    ]);
+    const engine = new GestureEngine({ makeFilter });
+    for (let i = 0; i < 120; i++) engine.update(i / 30, frame(i / 30), ASPECT);
+    expect(engine.view().prayer).toBe(false);
+    expect(engine.view().hands.left.gesture).toBe('palm');
+  });
+});

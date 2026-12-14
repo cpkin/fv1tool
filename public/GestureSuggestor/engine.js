@@ -14,8 +14,18 @@
 export const GESTURES = {
   pinch: { id: 'pinch', label: 'Italian pinch' },
   fist: { id: 'fist', label: 'Fist' },
+  palm: { id: 'palm', label: 'Open palm' },
+  peace: { id: 'peace', label: 'Peace' },
+  point: { id: 'point', label: 'Point' },
+  thumbsUp: { id: 'thumbsUp', label: 'Thumbs up' },
+  shaka: { id: 'shaka', label: 'Shaka' },
+  ok: { id: 'ok', label: 'OK' },
+  prayer: { id: 'prayer', label: 'Prayer', twoHands: true },
 };
-export const GESTURE_IDS = Object.keys(GESTURES);
+/** Every gesture, including two-hand ones (for settings and the page). */
+export const ALL_GESTURE_IDS = Object.keys(GESTURES);
+/** One-hand gestures (what a single hand can hold). */
+export const GESTURE_IDS = ALL_GESTURE_IDS.filter((id) => !GESTURES[id].twoHands);
 export const SLOTS = ['left', 'right'];
 
 export const DEFAULT_TUNING = {
@@ -27,6 +37,12 @@ export const DEFAULT_TUNING = {
   pinchCurled: 0.6, // straightness at or below which a finger counts as curled (fist)
   pinchThumbNear: 0.45, // thumb tip this close to the fingertips (hs) counts fully
   pinchThumbFar: 0.75, // thumb tip this far away counts as not pinching
+  thumbOutNear: 0.4, // thumb tip distance from the index knuckle (hs): at or below this the thumb is tucked in
+  thumbOutFar: 0.6, // at or above this the thumb is sticking out (thumbs up, shaka, open palm)
+  okTouchFar: 0.35, // OK: thumb and index tips this far apart (hs) do not count as touching
+  okTouchNear: 0.18, // OK: this close counts fully
+  prayerFar: 1.2, // prayer: palm centers this far apart (hs, on screen) do not count as together
+  prayerNear: 0.7, // prayer: this close counts fully
   latchOn: 0.6, // score needed to start holding a gesture
   latchOff: 0.35, // score below which a held gesture lets go
   latchOnTime: 0.07, // seconds above latchOn before it counts
@@ -58,15 +74,23 @@ export const DEFAULT_SETTINGS = {
   easyBpm: 120,
   feel: 'straight', // easy mode only: 'straight' | 'swing' | 'behind' | 'ahead'
   feelAmount: 0.5, // 0..1
+  // mode: 'motion' (moving plays it) | 'once' (plays once on making the shape) | 'ring' (once, fades when you let go)
+  //       | 'loop' (loops while held). hitsPerBeat: hits per back-and-forth in motion mode.
   slots: {
-    pinch: { mode: 'motion', hitsPerBeat: 2 }, // mode: 'motion' | 'once' | 'loop'
+    pinch: { mode: 'motion', hitsPerBeat: 2 },
     fist: { mode: 'motion', hitsPerBeat: 1 },
+    palm: { mode: 'motion', hitsPerBeat: 1 },
+    peace: { mode: 'motion', hitsPerBeat: 2 },
+    point: { mode: 'motion', hitsPerBeat: 1 },
+    thumbsUp: { mode: 'motion', hitsPerBeat: 1 },
+    shaka: { mode: 'motion', hitsPerBeat: 2 },
+    ok: { mode: 'motion', hitsPerBeat: 1 },
+    prayer: { mode: 'ring', hitsPerBeat: 1 },
   },
 };
 
 // ---------------------------------------------------------------- geometry helpers
 
-const TIPS = [4, 8, 12, 16, 20];
 const FINGERS = [ // [tip, knuckle] for the four fingers
   [8, 5], [12, 9], [16, 13], [20, 17],
 ];
@@ -119,22 +143,34 @@ export function handGeometry(lm, aspect, world) {
 /**
  * Scores in 0..1 for each gesture on one hand. `mp` is MediaPipe's built-in gesture list for that hand.
  * With world landmarks (real 3D), the shape is judged from the real hand, so tilting it does not matter.
+ * MediaPipe recognizes fist, open palm, peace (Victory), pointing up and thumbs up on its own; each of those also gets
+ * a backup check from finger positions. Italian pinch, shaka and OK come only from finger positions.
  */
 export function classify(lm, mp, aspect, tuning = DEFAULT_TUNING, world = null) {
+  const tu = tuning;
   const useWorld = world && world.length === 21;
   const p = useWorld ? world : handGeometry(lm, aspect).p;
   const size = useWorld ? dist(world[0], world[9]) || 1e-6 : handGeometry(lm, aspect).size;
-  const scores = {};
-  for (const g of mp || []) scores[g.categoryName] = Math.max(scores[g.categoryName] || 0, g.score);
+  const mpScore = {};
+  for (const g of mp || []) mpScore[g.categoryName] = Math.max(mpScore[g.categoryName] || 0, g.score);
+  const m = (name) => mpScore[name] || 0;
 
-  // How straight each finger is: 1 = straight, about 0.4 = curled into a fist. Bending only at the big knuckle
-  // (fingers tipped forward, as in a pinch held up in front of you) keeps a finger straight by this measure.
-  let straight = 0;
-  for (const [tip, knuckle] of FINGERS) {
+  // How straight each finger is (index, middle, ring, pinky): 1 = straight, about 0.4 = curled into a fist.
+  // Bending only at the big knuckle (fingers tipped forward) keeps a finger straight by this measure.
+  const sf = FINGERS.map(([tip, knuckle]) => {
     const length = dist(p[knuckle], p[knuckle + 1]) + dist(p[knuckle + 1], p[knuckle + 2]) + dist(p[knuckle + 2], p[tip]);
-    straight += dist(p[tip], p[knuckle]) / (length || 1e-6) / 4;
-  }
-  const extended = ramp(straight, tuning.pinchCurled, tuning.pinchStraight);
+    return dist(p[tip], p[knuckle]) / (length || 1e-6);
+  });
+  const straight = sf.reduce((a, b) => a + b, 0) / 4;
+  const S = sf.map((v) => ramp(v, tu.pinchCurled, tu.pinchStraight)); // finger is straight
+  const C = sf.map((v) => 1 - ramp(v, tu.pinchCurled - 0.1, tu.pinchStraight - 0.1)); // finger is curled
+  const allStraight = (S[0] + S[1] + S[2] + S[3]) / 4;
+  const allCurled = C[0] * C[1] * C[2] * C[3];
+  const thumbReach = dist(p[4], p[5]) / size;
+  const thumbOut = ramp(thumbReach, tu.thumbOutNear, tu.thumbOutFar);
+  const thumbUp = ramp((p[2].y - p[4].y) / size, 0.15, 0.4); // thumb tip above its knuckle (y grows downward)
+  const okGap = dist(p[4], p[8]) / size;
+  const okTouch = ramp(okGap, tu.okTouchFar, tu.okTouchNear);
 
   // Italian pinch: straight-ish fingers, the four fingertips gathered, and the thumb up at the fingertips.
   const c = { x: 0, y: 0, z: 0 };
@@ -142,25 +178,35 @@ export function classify(lm, mp, aspect, tuning = DEFAULT_TUNING, world = null) 
   let spread = 0;
   for (const [tip] of FINGERS) spread = Math.max(spread, dist(p[tip], c));
   spread /= size;
-  const gathered = ramp(spread, tuning.pinchLoose, tuning.pinchTight);
+  const gathered = ramp(spread, tu.pinchLoose, tu.pinchTight);
   const thumbGap = dist(p[4], c) / size;
-  const thumb = ramp(thumbGap, tuning.pinchThumbFar, tuning.pinchThumbNear);
-  const flatHand = (scores.Open_Palm || 0) > 0.7 ? 0.3 : 1; // a flat hand with the fingers together is not a pinch
-  const pinch = extended * gathered * thumb * flatHand;
+  const thumbAtTips = ramp(thumbGap, tu.pinchThumbFar, tu.pinchThumbNear);
+  const flatHand = m('Open_Palm') > 0.7 ? 0.3 : 1; // a flat hand with the fingers together is not a pinch
+  const pinch = ramp(straight, tu.pinchCurled, tu.pinchStraight) * gathered * thumbAtTips * flatHand;
+  const notPinch = pinch >= 0.5 ? 0 : 1 - pinch; // a pinch always wins
 
-  // Fist: MediaPipe's own fist score, backed up by curled fingers. A pinch always wins over a fist.
-  const otherShape = ['Thumb_Up', 'Thumb_Down', 'Pointing_Up', 'Victory', 'ILoveYou', 'Open_Palm']
-    .some((n) => (scores[n] || 0) > 0.6);
-  const curl = 1 - ramp(straight, tuning.pinchCurled - 0.1, tuning.pinchStraight - 0.1);
-  const fist = Math.max(scores.Closed_Fist || 0, otherShape ? 0 : curl * 0.9) * (pinch >= 0.5 ? 0 : 1 - pinch);
+  const otherShape = ['Thumb_Up', 'Thumb_Down', 'Pointing_Up', 'Victory', 'ILoveYou', 'Open_Palm'].some((n) => m(n) > 0.6);
+  const fist = Math.max(m('Closed_Fist'), otherShape ? 0 : allCurled * (1 - thumbOut) * 0.9) * notPinch;
+  const palm = Math.max(m('Open_Palm'), allStraight * thumbOut * 0.85) * (1 - okTouch) * notPinch;
+  const peace = Math.max(m('Victory'), S[0] * S[1] * C[2] * C[3] * 0.85) * notPinch;
+  const point = Math.max(m('Pointing_Up'), S[0] * C[1] * C[2] * C[3] * 0.85) * notPinch;
+  const thumbsUp = Math.max(m('Thumb_Up'), allCurled * thumbOut * thumbUp * 0.85) * (1 - S[3]) * notPinch;
+  const shaka = C[0] * C[1] * C[2] * S[3] * thumbOut * notPinch;
+  const ok = okTouch * S[1] * S[2] * S[3] * notPinch;
 
-  return { pinch, fist, straight, spread, thumbGap };
+  return {
+    pinch, fist, palm, peace, point, thumbsUp, shaka, ok,
+    // Diagnostics for the on-screen readout and the prayer check
+    straight, spread, thumbGap, thumbReach, okGap, allStraight,
+  };
 }
+
+const ZERO_SCORES = Object.fromEntries(GESTURE_IDS.map((id) => [id, 0]));
 
 // ---------------------------------------------------------------- holding a gesture (with hysteresis)
 
 export class GestureLatch {
-  constructor() { this.reset(); }
+  constructor(ids = GESTURE_IDS) { this.ids = ids; this.reset(); }
   reset() {
     this.gesture = null;
     this.candidate = null;
@@ -186,7 +232,7 @@ export class GestureLatch {
       if (this.gesture) return this.gesture;
     }
     let best = null, bestScore = tu.latchOn;
-    for (const id of GESTURE_IDS) if (scores[id] >= bestScore) { best = id; bestScore = scores[id]; }
+    for (const id of this.ids) if (scores[id] >= bestScore) { best = id; bestScore = scores[id]; }
     if (best !== this.candidate) { this.candidate = best; this.candidateSince = t; }
     if (best && t - this.candidateSince >= tu.latchOnTime) {
       this.gesture = best;
@@ -370,6 +416,10 @@ export class GestureEngine {
     this.tempo = { left: new TempoTracker(), right: new TempoTracker(), shared: new TempoTracker() };
     this.lastClick = { left: -Infinity, right: -Infinity, shared: -Infinity };
     this.easyAnchor = null; // easy mode: time of a beat on the set-tempo grid
+    this.prayerLatch = new GestureLatch(['prayer']);
+    this.prayer = null;
+    this.prayerGap = null;
+    this.prayerHits = 0;
     for (const s of SLOTS) {
       this.hands[s] = newHand();
       this.latches[s] = new GestureLatch();
@@ -417,26 +467,61 @@ export class GestureEngine {
     const seen = {};
     for (const fh of frameHands) seen[fh.slot] = fh;
 
+    // 1. Shape scores for each hand in view.
     for (const slot of SLOTS) {
       const h = this.hands[slot];
       const fh = seen[slot];
-      let scores = null;
+      h.scores = null;
       if (fh) {
-        scores = classify(fh.landmarks, fh.gestures, aspect, tu, fh.world);
+        h.scores = classify(fh.landmarks, fh.gestures, aspect, tu, fh.world);
         h.geometry = handGeometry(fh.landmarks, aspect, fh.world);
         h.lastSeenT = t;
       }
-      h.scores = scores;
+    }
+
+    // 2. Prayer: both hands flat with straight fingers, palms pressed together. Two-hand shapes win over one-hand ones.
+    const L = this.hands.left, R = this.hands.right;
+    let prayerScore = 0;
+    if (seen.left && seen.right) {
+      const gap = dist2(L.geometry.palm, R.geometry.palm) / ((L.geometry.size + R.geometry.size) / 2);
+      prayerScore = L.scores.allStraight * R.scores.allStraight * (1 - L.scores.pinch) * (1 - R.scores.pinch)
+        * ramp(gap, tu.prayerFar, tu.prayerNear);
+      this.prayerGap = gap;
+    }
+    const prayerBefore = this.prayer;
+    this.prayer = this.prayerLatch.update(t, seen.left || seen.right ? { prayer: prayerScore } : null, tu);
+    const forming = !!this.prayer || prayerScore >= tu.latchOn * 0.8;
+    if (this.prayer !== prayerBefore) {
+      const mode = this.settings.slots.prayer.mode;
+      if (prayerBefore && (mode === 'ring' || mode === 'loop')) out.loopStops.push({ slot: 'both', gesture: 'prayer', fade: true });
+      if (this.prayer) {
+        for (const slot of SLOTS) { // let go of whatever each hand was holding
+          const g = this.hands[slot].gesture;
+          if (g && ['ring', 'loop'].includes(this.settings.slots[g].mode)) out.loopStops.push({ slot, gesture: g, fade: true });
+          if (g) { this.beginHold(slot, null); this.latches[slot].reset(); }
+        }
+        if (mode === 'ring' || mode === 'loop') out.loopStarts.push({ slot: 'both', gesture: 'prayer', loop: mode === 'loop' });
+        else out.hits.push({ slot: 'both', gesture: 'prayer', time: t, accent: true });
+        this.prayerHits++;
+      }
+    }
+
+    // 3. Each hand: hold a shape, then play it.
+    for (const slot of SLOTS) {
+      const h = this.hands[slot];
+      const fh = seen[slot];
+      const scores = !h.scores ? null : forming ? ZERO_SCORES : h.scores;
       const before = h.gesture;
       const now = this.latches[slot].update(t, scores, tu);
 
       if (now !== before) {
-        if (before && this.settings.slots[before].mode === 'loop') out.loopStops.push({ slot, gesture: before });
+        const beforeMode = before && this.settings.slots[before].mode;
+        if (beforeMode === 'loop' || beforeMode === 'ring') out.loopStops.push({ slot, gesture: before, fade: true });
         this.beginHold(slot, now);
         if (now) {
           const mode = this.settings.slots[now].mode;
           if (mode === 'once') out.hits.push(this.hit(slot, t, true));
-          if (mode === 'loop') out.loopStarts.push({ slot, gesture: now });
+          if (mode === 'loop' || mode === 'ring') out.loopStarts.push({ slot, gesture: now, loop: mode === 'loop' });
         }
       }
       if (!fh || !now || this.settings.slots[now].mode !== 'motion') continue;
@@ -523,7 +608,8 @@ export class GestureEngine {
     // Coming out of auto-play: if an auto hit just played (or is about to), let it stand in for this one.
     const iv = this.hitInterval(slot);
     if (wasAuto && iv && Math.abs(h.lastHitT - t) < 0.35 * iv) return;
-    out.hits.push(this.hit(slot, t, accent));
+    // down: the stroke that just ended was moving downward (used for down- and up-strums).
+    out.hits.push({ ...this.hit(slot, t, accent), down: turn.dir.y > 0 });
   }
 
   checkAuto(slot, t) {
@@ -628,7 +714,7 @@ export class GestureEngine {
         ? { bpm: this.settings.easyBpm, cycle: this.easyBeat(), anchor: this.easyAnchor }
         : { bpm: this.tempo[k].bpm, cycle: this.tempo[k].cycle, anchor: this.tempo[k].anchor };
     }
-    return { hands, tempo, sync: this.easy || this.settings.sync, easy: this.easy };
+    return { hands, tempo, sync: this.easy || this.settings.sync, easy: this.easy, prayer: !!this.prayer, prayerHits: this.prayerHits };
   }
 
   setSync(on) { this.settings.sync = on; }
