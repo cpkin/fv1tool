@@ -1,0 +1,493 @@
+// GestureSuggestor engine. Copyright (c) 2026 Clay Pipkin. All rights reserved. Not covered by the FV1Tool MIT license.
+//
+// Pure logic, no page, camera or audio code, so it can be tested on its own and later ported to the plugin.
+// Input each camera frame: the hands MediaPipe found. Output: when to play which sound, and the tempo.
+//
+// Words used below:
+//   hs        "hand size", the distance from the wrist to the base of the middle finger. Motion is measured in hand
+//             sizes so it does not matter how far you sit from the camera.
+//   stroke    one movement in one direction.
+//   turn      the moment the hand changes direction at the end of a stroke. Turns are what play the sound.
+//   cycle     a full back-and-forth (two strokes). One cycle is one beat, so tempo = 60 / cycle seconds.
+//   accented  strokes in the same direction as the first stroke of the hold. One-hit-per-beat sounds play only these.
+
+export const GESTURES = {
+  pinch: { id: 'pinch', label: 'Italian pinch' },
+  fist: { id: 'fist', label: 'Fist' },
+};
+export const GESTURE_IDS = Object.keys(GESTURES);
+export const SLOTS = ['left', 'right'];
+
+export const DEFAULT_TUNING = {
+  // Shape recognition
+  pinchTight: 0.25, // fingertip spread (hs) at or below which the pinch scores fully
+  pinchLoose: 0.5, // spread at or above which it scores zero
+  pinchReachMin: 1.0, // fingertips must sit at least this far from the wrist (hs), so a fist is not a pinch
+  pinchReachFull: 1.25,
+  latchOn: 0.6, // score needed to start holding a gesture
+  latchOff: 0.35, // score below which a held gesture lets go
+  latchOnTime: 0.07, // seconds above latchOn before it counts
+  latchOffTime: 0.18, // seconds below latchOff before it lets go
+  lostTime: 0.3, // seconds a hand can vanish from view (motion blur) before its gesture is released
+  // Motion
+  minTravel: 0.18, // a stroke must cover this many hand sizes to count
+  minReverseSpeed: 0.5, // hs per second the hand must move back the other way to confirm a turn
+  minTurnGap: 0.07, // seconds; ignore turns closer than this
+  stillSpeed: 0.6, // hs per second; slower than this is "holding still"
+  stillTime: 0.12, // seconds of stillness before auto-play takes over
+  smoothCutoff: 6.0, // smoothing filter: lowest cutoff in Hz (more = less lag, more jitter)
+  smoothBeta: 0.3, // smoothing filter: how fast the cutoff opens up with speed
+  graceFrac: 0.35, // a missing stroke this late (fraction of the hit spacing) also switches to auto-play
+  // Tempo
+  minBpm: 40,
+  maxBpm: 240,
+  tempoWindow: 4, // cycles averaged
+};
+
+export const DEFAULT_SETTINGS = {
+  sync: true,
+  keepPlayingWhenStill: true,
+  click: 'playing', // 'off' | 'playing' | 'always'
+  slots: {
+    pinch: { mode: 'motion', hitsPerBeat: 2 }, // mode: 'motion' | 'once' | 'loop'
+    fist: { mode: 'motion', hitsPerBeat: 1 },
+  },
+};
+
+// ---------------------------------------------------------------- geometry helpers
+
+const TIPS = [4, 8, 12, 16, 20];
+const FINGERS = [ // [tip, knuckle] for the four fingers
+  [8, 5], [12, 9], [16, 13], [20, 17],
+];
+const PALM = [0, 5, 9, 13, 17];
+
+function toPoints(lm, aspect) {
+  // Normalized image coordinates have x and y on different scales unless the frame is square.
+  return lm.map((p) => ({ x: p.x * aspect, y: p.y, z: (p.z || 0) * aspect }));
+}
+function dist(a, b) {
+  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+function ramp(v, zeroAt, oneAt) {
+  const r = (v - zeroAt) / (oneAt - zeroAt);
+  return r <= 0 ? 0 : r >= 1 ? 1 : r;
+}
+
+export function handGeometry(lm, aspect) {
+  const p = toPoints(lm, aspect);
+  const size = dist(p[0], p[9]) || 1e-6;
+  let cx = 0, cy = 0;
+  for (const i of PALM) { cx += p[i].x; cy += p[i].y; }
+  return { p, size, palm: { x: cx / PALM.length, y: cy / PALM.length } };
+}
+
+/** Scores in 0..1 for each gesture on one hand. `mp` is MediaPipe's built-in gesture list for that hand. */
+export function classify(lm, mp, aspect, tuning = DEFAULT_TUNING) {
+  const { p, size } = handGeometry(lm, aspect);
+  // Italian pinch: all five fingertips bunched together, held away from the palm.
+  const c = { x: 0, y: 0, z: 0 };
+  for (const i of TIPS) { c.x += p[i].x / 5; c.y += p[i].y / 5; c.z += p[i].z / 5; }
+  let spread = 0;
+  for (const i of TIPS) spread = Math.max(spread, dist(p[i], c));
+  const bunched = ramp(spread / size, tuning.pinchLoose, tuning.pinchTight);
+  const reach = ramp(dist(c, p[0]) / size, tuning.pinchReachMin, tuning.pinchReachFull);
+  const pinch = bunched * reach;
+
+  // Fist: MediaPipe's own fist score, backed up by a curl check (fingertips no farther from the wrist than the knuckles).
+  const scores = {};
+  for (const g of mp || []) scores[g.categoryName] = Math.max(scores[g.categoryName] || 0, g.score);
+  let curl = 0;
+  for (const [tip, knuckle] of FINGERS) curl += ramp(dist(p[tip], p[0]) / dist(p[knuckle], p[0]), 1.35, 1.05) / 4;
+  const otherShape = ['Thumb_Up', 'Thumb_Down', 'Pointing_Up', 'Victory', 'ILoveYou', 'Open_Palm']
+    .some((n) => (scores[n] || 0) > 0.6);
+  const fist = Math.max(scores.Closed_Fist || 0, otherShape ? 0 : curl * 0.9) * (1 - pinch);
+
+  return { pinch, fist, spread: spread / size, reach: dist(c, p[0]) / size };
+}
+
+// ---------------------------------------------------------------- holding a gesture (with hysteresis)
+
+export class GestureLatch {
+  constructor() { this.reset(); }
+  reset() {
+    this.gesture = null;
+    this.candidate = null;
+    this.candidateSince = 0;
+    this.belowSince = null;
+    this.lastSeen = -Infinity;
+  }
+  /** scores: {pinch, fist} or null when the hand is not in view. Returns the held gesture or null. */
+  update(t, scores, tu) {
+    if (!scores) {
+      if (this.gesture && t - this.lastSeen > tu.lostTime) this.gesture = null;
+      this.candidate = null;
+      return this.gesture;
+    }
+    this.lastSeen = t;
+    if (this.gesture) {
+      if (scores[this.gesture] < tu.latchOff) {
+        if (this.belowSince === null) this.belowSince = t;
+        if (t - this.belowSince >= tu.latchOffTime) { this.gesture = null; this.belowSince = null; }
+      } else {
+        this.belowSince = null;
+      }
+      if (this.gesture) return this.gesture;
+    }
+    let best = null, bestScore = tu.latchOn;
+    for (const id of GESTURE_IDS) if (scores[id] >= bestScore) { best = id; bestScore = scores[id]; }
+    if (best !== this.candidate) { this.candidate = best; this.candidateSince = t; }
+    if (best && t - this.candidateSince >= tu.latchOnTime) {
+      this.gesture = best;
+      this.candidate = null;
+      this.belowSince = null;
+    }
+    return this.gesture;
+  }
+}
+
+// ---------------------------------------------------------------- strokes and turns
+
+export class StrokeDetector {
+  /** makeFilter(): returns an object with filter(value, timeSeconds), e.g. a 1€ filter. */
+  constructor(makeFilter) {
+    this.makeFilter = makeFilter;
+    this.reset();
+  }
+  reset() {
+    this.fx = this.makeFilter();
+    this.fy = this.makeFilter();
+    this.prev = null; // {t, x, y}
+    this.prevV = null; // {x, y}
+    this.dir = null; // unit vector of the current stroke
+    this.start = null; // where the current stroke started
+    this.travel = 0; // farthest distance covered along dir
+    this.zeroT = null; // when the velocity along dir last crossed zero
+    this.lastTurnT = -Infinity;
+    this.stillSince = null;
+    this.speed = 0;
+    this.scale = null; // hand size when this hold started; positions are divided by it
+  }
+  get isStill() { return this.stillSince !== null; }
+  stillFor(t) { return this.stillSince === null ? 0 : t - this.stillSince; }
+
+  /**
+   * palm: palm center in image units, size: current hand size in image units.
+   * Returns a turn {t, dir} (t = estimated moment of reversal) or null.
+   */
+  update(t, palm, size, tu) {
+    // Divide by a fixed hand size for the whole hold. Dividing by each frame's size would turn the tracker's
+    // frame-to-frame wobble in hand size into fake motion.
+    if (this.scale === null) this.scale = size;
+    const x = this.fx.filter(palm.x / this.scale, t);
+    const y = this.fy.filter(palm.y / this.scale, t);
+    const prev = this.prev;
+    this.prev = { t, x, y };
+    if (!prev || t <= prev.t) return null;
+    const dt = t - prev.t;
+    const v = { x: (x - prev.x) / dt, y: (y - prev.y) / dt };
+    const speed = Math.hypot(v.x, v.y);
+    this.speed = speed;
+    const prevV = this.prevV;
+    this.prevV = v;
+
+    if (speed < tu.stillSpeed) { if (this.stillSince === null) this.stillSince = t; } else this.stillSince = null;
+
+    if (!this.dir) {
+      if (speed > tu.minReverseSpeed) this.beginStroke(prev, v, speed);
+      return null;
+    }
+    const along = v.x * this.dir.x + v.y * this.dir.y;
+    const covered = (x - this.start.x) * this.dir.x + (y - this.start.y) * this.dir.y;
+    this.travel = Math.max(this.travel, covered);
+
+    if (along > 0) {
+      this.zeroT = null;
+      // Let the stroke direction follow a curved path a little.
+      if (speed > tu.minReverseSpeed) {
+        const nx = this.dir.x * 0.8 + (v.x / speed) * 0.2;
+        const ny = this.dir.y * 0.8 + (v.y / speed) * 0.2;
+        const n = Math.hypot(nx, ny);
+        this.dir = { x: nx / n, y: ny / n };
+      }
+      return null;
+    }
+    if (this.zeroT === null) {
+      // Estimate when the velocity along the stroke passed through zero, between the last two frames.
+      const before = prevV ? prevV.x * this.dir.x + prevV.y * this.dir.y : 0;
+      this.zeroT = before > 0 ? prev.t + dt * (before / (before - along)) : prev.t;
+    }
+    if (-along < tu.minReverseSpeed) return null;
+
+    if (this.travel >= tu.minTravel && this.zeroT - this.lastTurnT >= tu.minTurnGap) {
+      const turn = { t: this.zeroT, dir: this.dir, travel: this.travel };
+      this.lastTurnT = this.zeroT;
+      this.beginStroke({ x, y }, v, speed);
+      return turn;
+    }
+    // Moved back the other way without a full stroke first: just a wiggle, start over from here.
+    this.beginStroke({ x, y }, v, speed);
+    return null;
+  }
+
+  beginStroke(at, v, speed) {
+    this.dir = { x: v.x / speed, y: v.y / speed };
+    this.start = { x: at.x, y: at.y };
+    this.travel = 0;
+    this.zeroT = null;
+  }
+}
+
+// ---------------------------------------------------------------- tempo
+
+export class TempoTracker {
+  constructor() { this.reset(); }
+  reset() {
+    this.cycles = [];
+    this.pending = [];
+    this.cycle = null; // seconds per beat once known
+    this.anchor = null; // time of the latest beat (accented turn)
+  }
+  get bpm() { return this.cycle ? 60 / this.cycle : null; }
+
+  /** One measured cycle (seconds between accented turns). Returns true if it was used. */
+  push(c, tu) {
+    if (c < 60 / tu.maxBpm || c > 60 / tu.minBpm) return false;
+    const n = tu.tempoWindow;
+    if (this.cycle === null) {
+      this.pending.push(c);
+      if (this.pending.length > 2) this.pending.shift();
+      if (this.pending.length === 2 && agree(this.pending[0], this.pending[1], 0.3)) {
+        this.cycles = this.pending.slice();
+        this.pending = [];
+        this.cycle = mean(this.cycles);
+      }
+      return this.cycle !== null;
+    }
+    if (agree(c, this.cycle, 0.3)) {
+      this.cycles.push(c);
+      while (this.cycles.length > n) this.cycles.shift();
+      this.cycle = mean(this.cycles);
+      this.pending = [];
+      return true;
+    }
+    // Far from the current tempo: a mistake, or a real tempo change. Two in a row that agree mean a change.
+    this.pending.push(c);
+    if (this.pending.length > 2) this.pending.shift();
+    if (this.pending.length === 2 && agree(this.pending[0], this.pending[1], 0.25)) {
+      this.cycles = this.pending.slice();
+      this.pending = [];
+      this.cycle = mean(this.cycles);
+      return true;
+    }
+    return false;
+  }
+}
+function mean(a) { return a.reduce((s, v) => s + v, 0) / a.length; }
+function agree(a, b, tol) { const r = a / b; return r > 1 - tol && r < 1 / (1 - tol); }
+
+// ---------------------------------------------------------------- the whole instrument
+
+function newHand() {
+  return {
+    gesture: null,
+    holdId: 0,
+    shook: false, // has this hold been played by motion yet
+    firstDir: null, // direction of the first stroke of this hold (the accented direction)
+    lastAccentT: null,
+    lastHitT: -Infinity,
+    lastSeenT: -Infinity,
+    auto: false,
+    hits: 0,
+    scores: null,
+    geometry: null,
+  };
+}
+
+export class GestureEngine {
+  constructor({ makeFilter, tuning = {}, settings = {} } = {}) {
+    this.tuning = { ...DEFAULT_TUNING, ...tuning };
+    this.settings = structuredClone(DEFAULT_SETTINGS);
+    Object.assign(this.settings, settings);
+    this.makeFilter = makeFilter;
+    this.hands = {};
+    this.latches = {};
+    this.strokes = {};
+    this.tempo = { left: new TempoTracker(), right: new TempoTracker(), shared: new TempoTracker() };
+    this.lastClick = { left: -Infinity, right: -Infinity, shared: -Infinity };
+    for (const s of SLOTS) {
+      this.hands[s] = newHand();
+      this.latches[s] = new GestureLatch();
+      this.strokes[s] = new StrokeDetector(makeFilter);
+    }
+  }
+
+  /** The tempo that applies to a hand right now (shared when sync is on). */
+  trackerFor(slot) { return this.settings.sync ? this.tempo.shared : this.tempo[slot]; }
+
+  hitInterval(slot) {
+    const h = this.hands[slot];
+    const tr = this.trackerFor(slot);
+    if (!tr.cycle || !h.gesture) return null;
+    return tr.cycle / this.settings.slots[h.gesture].hitsPerBeat;
+  }
+
+  /**
+   * One camera frame. frameHands: [{slot, landmarks, gestures:[{categoryName, score}]}], aspect = width / height.
+   * Returns events to act on now: {hits:[{slot, gesture, time, accent}], loopStarts:[{slot, gesture}], loopStops:[...]}.
+   */
+  update(t, frameHands, aspect) {
+    const tu = this.tuning;
+    const out = { hits: [], loopStarts: [], loopStops: [] };
+    const seen = {};
+    for (const fh of frameHands) seen[fh.slot] = fh;
+
+    for (const slot of SLOTS) {
+      const h = this.hands[slot];
+      const fh = seen[slot];
+      let scores = null;
+      if (fh) {
+        scores = classify(fh.landmarks, fh.gestures, aspect, tu);
+        h.geometry = handGeometry(fh.landmarks, aspect);
+        h.lastSeenT = t;
+      }
+      h.scores = scores;
+      const before = h.gesture;
+      const now = this.latches[slot].update(t, scores, tu);
+
+      if (now !== before) {
+        if (before && this.settings.slots[before].mode === 'loop') out.loopStops.push({ slot, gesture: before });
+        this.beginHold(slot, now);
+        if (now) {
+          const mode = this.settings.slots[now].mode;
+          if (mode === 'once') out.hits.push(this.hit(slot, t, true));
+          if (mode === 'loop') out.loopStarts.push({ slot, gesture: now });
+        }
+      }
+      if (!fh || !now || this.settings.slots[now].mode !== 'motion') continue;
+
+      // Motion: measure in hand sizes from the palm center.
+      const g = h.geometry;
+      if (t - (this.strokes[slot].prev?.t ?? -Infinity) > 0.15) this.strokes[slot].reset(); // tracking gap
+      const turn = this.strokes[slot].update(t, g.palm, g.size, tu);
+      if (turn) this.onTurn(slot, t, turn, out);
+      this.checkAuto(slot, t);
+    }
+    return out;
+  }
+
+  beginHold(slot, gesture) {
+    const h = this.hands[slot];
+    h.gesture = gesture;
+    h.holdId++;
+    h.shook = false;
+    h.firstDir = null;
+    h.lastAccentT = null;
+    h.auto = false;
+    this.strokes[slot].reset();
+  }
+
+  hit(slot, time, accent) {
+    const h = this.hands[slot];
+    h.lastHitT = time;
+    h.hits++;
+    return { slot, gesture: h.gesture, time, accent };
+  }
+
+  onTurn(slot, t, turn, out) {
+    const h = this.hands[slot];
+    const tu = this.tuning;
+    if (!h.firstDir) h.firstDir = turn.dir;
+    const accent = turn.dir.x * h.firstDir.x + turn.dir.y * h.firstDir.y > 0;
+
+    if (accent) {
+      if (h.lastAccentT !== null) {
+        const c = turn.t - h.lastAccentT;
+        this.tempo[slot].push(c, tu);
+        this.tempo.shared.push(c, tu);
+      }
+      h.lastAccentT = turn.t;
+      // The beat grid lines up with when the hit was heard (now), not the earlier moment of reversal, so
+      // auto-play and the click continue exactly where your playing left off.
+      this.tempo[slot].anchor = t;
+      this.tempo.shared.anchor = t;
+    }
+
+    const perBeat = this.settings.slots[h.gesture].hitsPerBeat;
+    const wasAuto = h.auto;
+    h.auto = false;
+    h.shook = true;
+    if (perBeat === 1 && !accent) return;
+    // Coming out of auto-play: if an auto hit just played (or is about to), let it stand in for this one.
+    const iv = this.hitInterval(slot);
+    if (wasAuto && iv && Math.abs(h.lastHitT - t) < 0.35 * iv) return;
+    out.hits.push(this.hit(slot, t, accent));
+  }
+
+  checkAuto(slot, t) {
+    const h = this.hands[slot];
+    const tu = this.tuning;
+    if (h.auto || !h.shook || !this.settings.keepPlayingWhenStill) return;
+    const iv = this.hitInterval(slot);
+    if (!iv) return;
+    const st = this.strokes[slot];
+    if (st.stillFor(t) >= tu.stillTime || t > h.lastHitT + iv * (1 + tu.graceFrac)) h.auto = true;
+  }
+
+  /**
+   * Called often (every screen refresh). Returns future events inside [t, t + horizon] that have not been returned
+   * before: auto-play hits and metronome clicks, with exact times so audio can schedule them precisely.
+   */
+  schedule(t, horizon) {
+    const out = { hits: [], clicks: [] };
+    for (const slot of SLOTS) {
+      const h = this.hands[slot];
+      if (!h.auto || !h.gesture) continue;
+      if (t - h.lastSeenT > this.tuning.lostTime) continue;
+      const tr = this.trackerFor(slot);
+      const iv = this.hitInterval(slot);
+      if (!iv || tr.anchor === null) continue;
+      const perBeat = this.settings.slots[h.gesture].hitsPerBeat;
+      // Next slot on the beat grid that is safely after the last hit.
+      const after = Math.max(h.lastHitT + 0.5 * iv, t - 0.02);
+      const k = Math.ceil((after - tr.anchor) / iv);
+      const time = tr.anchor + k * iv;
+      if (time <= t + horizon) {
+        const accent = perBeat === 1 || ((k % 2) + 2) % 2 === 0;
+        out.hits.push(this.hit(slot, time, accent));
+      }
+    }
+    const mode = this.settings.click;
+    if (mode !== 'off') {
+      const sources = this.settings.sync ? ['shared'] : SLOTS;
+      for (const src of sources) {
+        const tr = this.tempo[src];
+        if (!tr.cycle || tr.anchor === null) continue;
+        const playing = src === 'shared' ? SLOTS.some((s) => this.hands[s].gesture) : !!this.hands[src].gesture;
+        if (mode === 'playing' && !playing) continue;
+        const after = Math.max(this.lastClick[src] + 0.5 * tr.cycle, t - 0.02);
+        const k = Math.ceil((after - tr.anchor) / tr.cycle);
+        const time = tr.anchor + k * tr.cycle;
+        if (time <= t + horizon) {
+          this.lastClick[src] = time;
+          out.clicks.push({ source: src, time });
+        }
+      }
+    }
+    return out;
+  }
+
+  /** Snapshot for the screen. */
+  view() {
+    const hands = {};
+    for (const s of SLOTS) {
+      const h = this.hands[s];
+      hands[s] = { gesture: h.gesture, auto: h.auto, scores: h.scores, hits: h.hits };
+    }
+    const tempo = {};
+    for (const k of ['left', 'right', 'shared']) tempo[k] = { bpm: this.tempo[k].bpm, cycle: this.tempo[k].cycle, anchor: this.tempo[k].anchor };
+    return { hands, tempo, sync: this.settings.sync };
+  }
+
+  setSync(on) { this.settings.sync = on; }
+}

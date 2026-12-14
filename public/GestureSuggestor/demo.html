@@ -1,0 +1,223 @@
+<!-- GestureSuggestor browser demo (proof of concept). Copyright (c) 2026 Clay Pipkin. All rights reserved. Not covered by the FV1Tool MIT license. -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GestureSuggestor: play sounds with your hands</title>
+<meta name="description" content="Shake an Italian pinch to play a shaker, punch a fist to play a kick. Hand gestures as instruments, in your browser.">
+<meta name="robots" content="noindex">
+<style>
+:root{color-scheme:dark;
+  --bg:#050607;--panel:#0c0e11;--raise:#12151a;--line:#262a30;--line2:#383d45;
+  --ink:#ece6dc;--mute:#9b968d;--dim:#6c6862;
+  --warm:#ff9d5c;--cool:#cfe6ff;--bad:#ff8a7a;
+  --serif:Georgia,"Times New Roman",serif;--sans:"Helvetica Neue",Helvetica,Arial,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 var(--sans);display:grid;grid-template-rows:auto minmax(0,1fr);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--serif);font-weight:600;margin:0;letter-spacing:.03em}
+button,select,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.bar{display:flex;align-items:center;gap:14px;padding:8px 14px;border-bottom:1px solid var(--line)}
+.bar h1{font-size:19px;color:var(--warm);text-transform:uppercase;letter-spacing:.14em}
+.bar .tag{font:12px var(--mono);color:var(--dim);border:1px solid var(--line);border-radius:20px;padding:2px 9px}
+.status{flex:1;text-align:right;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status.bad{color:var(--bad)}
+
+.btn{min-height:34px;padding:0 14px;border-radius:7px;border:1px solid var(--line);background:var(--panel);cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--line2)}
+.btn.go{background:var(--warm);border-color:var(--warm);color:#1d140c;font-weight:600}
+.btn.go:hover{background:#ffb27f}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,.seg button:focus-visible,.sw:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--cool);outline-offset:1px}
+
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
+.stage{position:relative;background:#000;overflow:hidden;border-right:1px solid var(--line)}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+
+.intro{position:absolute;inset:0;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 40%,#151007 0,#050607 70%)}
+.intro .card{max-width:560px;text-align:center}
+.intro h2{font-size:clamp(28px,4vw,44px);line-height:1.05;font-weight:400;letter-spacing:-.01em}
+.intro p{color:#cfc8bc;font-size:16px;margin:14px auto 0;max-width:30em}
+.intro .acts{margin-top:24px;display:flex;justify-content:center;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.intro .acts .btn{min-height:44px;padding:0 22px;font-size:16px}
+.intro a{color:var(--mute);font-size:14px}
+.intro .privacy{margin-top:22px;font-size:13px;color:var(--dim)}
+.intro .err{color:var(--bad);margin-top:16px}
+
+.panel{overflow-y:auto;background:var(--panel)}
+.sec{padding:16px 18px;border-bottom:1px solid var(--line)}
+.sec h3{font-size:13px;text-transform:uppercase;letter-spacing:.14em;color:var(--mute);margin-bottom:12px}
+
+.tempo{display:grid;gap:12px}
+.bpmrow{display:flex;gap:10px}
+.bpm{flex:1;display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--raise)}
+.bpm .who{font:12px var(--mono);color:var(--dim);width:3.2em}
+.bpm .num{font:400 44px/1 var(--serif);font-variant-numeric:tabular-nums}
+.bpm .unit{font:12px var(--mono);color:var(--mute)}
+.bpm .hint{font-size:13px;color:var(--mute);margin-left:6px}
+#bpmSplit .bpm{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:4px 8px;padding:8px 12px}
+#bpmSplit .who{grid-column:1/-1;width:auto}
+#bpmSplit .num{font-size:36px}
+#bpmSplit .light{margin:0;align-self:center}
+.light{width:18px;height:18px;border-radius:50%;background:#1c1f24;border:1px solid var(--line2);margin-left:auto;flex:none;transition:background .06s}
+.light.on{background:var(--warm);box-shadow:0 0 14px var(--warm);border-color:var(--warm)}
+.bpm.r .light.on{background:var(--cool);box-shadow:0 0 14px var(--cool);border-color:var(--cool)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.row .lab{color:var(--mute);font-size:13px;min-width:4.5em}
+
+.sw{display:inline-flex;align-items:center;gap:10px;min-height:38px;padding:0 14px 0 10px;border-radius:20px;border:1px solid var(--line2);background:var(--raise);cursor:pointer;white-space:nowrap;font-weight:600}
+.sw i{width:34px;height:18px;border-radius:9px;background:#2b3036;position:relative;transition:background .2s;flex:none}
+.sw i::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--ink);transition:left .2s}
+.sw[aria-checked=true] i{background:var(--warm)}
+.sw[aria-checked=true] i::after{left:18px;background:#140b04}
+.sw .sub{font-weight:400;color:var(--mute);font-size:12px}
+
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;background:none;padding:6px 10px;cursor:pointer;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:#2a1a0f;color:var(--warm);font-weight:600}
+input[type=range]{accent-color:var(--warm);flex:1;min-width:90px}
+select{height:32px;border-radius:7px;border:1px solid var(--line);background:var(--raise);padding:0 6px;flex:1}
+
+.slot{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--raise);display:grid;gap:9px}
+.slot+.slot{margin-top:10px}
+.slot .head{display:flex;align-items:baseline;gap:8px}
+.slot .head h4{margin:0;font:400 19px/1.1 var(--serif)}
+.slot .head .how{color:var(--mute);font-size:12px}
+.slot .head .flash{margin-left:auto;width:10px;height:10px;border-radius:50%;background:#1c1f24}
+.slot .head .flash.on{background:var(--warm);box-shadow:0 0 10px var(--warm)}
+.slot .file{font-size:12px;color:var(--mute)}
+
+.hands{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hand{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px}
+.hand b{display:block;font:12px var(--mono);color:var(--dim);font-weight:400;margin-bottom:2px}
+.hand.l{border-left:3px solid var(--warm)}
+.hand.r{border-left:3px solid var(--cool)}
+.hand .st{color:var(--mute)}
+
+ol.howto{margin:0;padding-left:20px;color:#cfc8bc;font-size:13.5px;display:grid;gap:5px}
+.note{font-size:12px;color:var(--dim);margin-top:10px}
+#tuning .lil-gui{--background-color:var(--raise);--title-background-color:#161a20;--widget-color:#20252c;--focus-color:#2a3038;--number-color:var(--warm);--font-family:var(--sans);--font-size:12px;width:100%}
+
+@media (max-width:900px){
+  body{grid-template-rows:auto auto}
+  main{grid-template-columns:1fr}
+  .stage{height:62vh;border-right:0;border-bottom:1px solid var(--line)}
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>GestureSuggestor</h1>
+  <span class="tag">proof of concept</span>
+  <div class="status" id="status">Loading…</div>
+</header>
+<main>
+  <section class="stage" id="stage">
+    <video id="video" playsinline muted></video>
+    <canvas id="overlay"></canvas>
+    <div class="intro" id="intro">
+      <div class="card">
+        <h2>Your hands are the instrument.</h2>
+        <p>Bunch your fingertips into an Italian pinch and shake it to play a shaker. Make a fist and punch downward to play a kick drum. The speed you move sets the tempo.</p>
+        <div class="acts">
+          <button class="btn go" id="start" type="button" disabled>Turn on camera and sound</button>
+          <a href="?sim=1" id="simlink">Try it with simulated hands</a>
+        </div>
+        <p class="privacy">The camera picture stays on your computer. Nothing is uploaded.</p>
+        <p class="err" id="err" hidden></p>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="sec">
+      <h3>Tempo</h3>
+      <div class="tempo">
+        <div class="bpmrow" id="bpmShared">
+          <div class="bpm">
+            <span class="num" id="bpmS">--</span><span class="unit">BPM</span>
+            <span class="hint" id="hintS">Shake to set the tempo</span>
+            <span class="light" id="lightS"></span>
+          </div>
+        </div>
+        <div class="bpmrow" id="bpmSplit" hidden>
+          <div class="bpm"><span class="who">Left</span><span class="num" id="bpmL">--</span><span class="light" id="lightL"></span></div>
+          <div class="bpm r"><span class="who">Right</span><span class="num" id="bpmR">--</span><span class="light" id="lightR"></span></div>
+        </div>
+        <div class="row">
+          <button class="sw" id="sync" type="button" role="switch" aria-checked="true"><i></i>Sync hands <span class="sub" id="syncSub">one tempo for both</span></button>
+        </div>
+        <div class="row">
+          <span class="lab">Click</span>
+          <div class="seg" id="click" role="group" aria-label="Metronome click">
+            <button type="button" data-v="off">Off</button>
+            <button type="button" data-v="playing">While playing</button>
+            <button type="button" data-v="always">Always</button>
+          </div>
+        </div>
+        <div class="row">
+          <span class="lab">Click level</span>
+          <input type="range" id="clickVol" min="-40" max="0" step="1" value="-12" aria-label="Click level">
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h3>Hands</h3>
+      <div class="hands">
+        <div class="hand l"><b>LEFT</b><span id="handL">Not in view</span><div class="st" id="handLs"></div></div>
+        <div class="hand r"><b>RIGHT</b><span id="handR">Not in view</span><div class="st" id="handRs"></div></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h3>Sounds</h3>
+      <div id="slots"></div>
+      <p class="note">Your own sounds can be any audio file your browser can play (WAV, MP3, M4A, OGG). They are not uploaded.</p>
+    </div>
+
+    <div class="sec">
+      <h3>How to play</h3>
+      <ol class="howto">
+        <li>Hold up a hand so the camera sees it.</li>
+        <li>Bunch all five fingertips together (Italian pinch) and shake back and forth. Each change of direction plays the shaker.</li>
+        <li>Make a fist and punch downward, like hitting a drum. Each punch plays the kick.</li>
+        <li>Stop moving but keep the shape, and it keeps playing at your tempo. Open your hand to stop.</li>
+      </ol>
+    </div>
+
+    <div class="sec">
+      <div id="tuning"></div>
+    </div>
+  </aside>
+</main>
+
+<template id="slotTpl">
+  <div class="slot">
+    <div class="head"><h4></h4><span class="how"></span><span class="flash"></span></div>
+    <div class="row"><span class="lab">Sound</span><select class="snd" aria-label="Sound"></select><button class="btn try" type="button" title="Hear it">Play</button></div>
+    <div class="file" hidden></div>
+    <div class="row"><span class="lab">Plays</span><select class="mode" aria-label="How it plays">
+      <option value="motion">When you move</option>
+      <option value="once">Once, on making the shape</option>
+      <option value="loop">Looping while held</option>
+    </select></div>
+    <div class="row per"><span class="lab">Hits</span><div class="seg" role="group" aria-label="Hits per back-and-forth">
+      <button type="button" data-v="2">Both directions</button>
+      <button type="button" data-v="1">One direction</button>
+    </div></div>
+    <div class="row"><span class="lab">Level</span><input type="range" class="vol" min="-30" max="6" step="1" aria-label="Level"></div>
+    <input type="file" class="pick" accept="audio/*" hidden>
+  </div>
+</template>
+
+<script src="https://cdn.jsdelivr.net/npm/tone@15.1.22/build/Tone.js"></script>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+# GestureSuggestor: notes for the proof of concept
+
+Hand gestures as instruments. The gesture picks the sound and the motion plays it. Web demo first, VST3 later
+(plugin form undecided).
+
+## What the proof of concept does
+
+- Two gestures: **Italian pinch** (shaker) and **fist** (kick drum). Up to two hands at once.
+- **Shake to play.** Every change of direction is a "turn." The shaker plays on both directions; the kick plays
+  only on strokes in the same direction as your first stroke (punch downward). Forming a shape without moving is
+  silent.
+- **Tempo from motion.** One full back-and-forth = one beat. Rolling average of the last 4 beats, 40 to 240 BPM.
+  A single odd beat is ignored; two odd beats in a row that agree count as a tempo change.
+- **Holding still keeps time.** After you have shaken, stop moving but keep the shape and it keeps playing at
+  your tempo, picking up exactly where your playing left off. Open the hand to stop.
+- **Sync hands** (on by default, on the main screen): one shared tempo from both hands, and a held hand follows
+  the other hand's beat. Off: each hand measures and keeps its own tempo (two readouts, two click pitches).
+- **Tempo display**: number, flashing beat light, metronome click (Off / While playing / Always) with level.
+- **Reassignable sounds** per gesture: 8 built-in sounds or your own audio file. Play mode per gesture: when you
+  move (default), once on making the shape, or looping while held. Hits: both directions or one.
+- **Fine tuning** panel for stroke size, turn firmness, smoothing, pinch thresholds; optional on-screen shape
+  scores for tuning against real hands. Settings are remembered in the browser.
+- `demo.html?sim=1` runs simulated hands with no camera (used by the automated tests too).
+
+## Choices made without asking (easy to change)
+
+- Click default is "While playing" (not running when no shape is held).
+- With sync off, the right hand's click is the lower pitch.
+- Custom audio files are not remembered between visits (kits come next).
+- Hit sounds trigger the moment a turn is seen; nothing is nudged onto the beat (you chose not to quantize).
+
+## Known limits
+
+- **Delay.** In simulation, the sound follows the real turn by about 50 ms (150 BPM) to 100 ms (60 BPM). The camera
+  and tracker add roughly another 50 to 100 ms in the browser. The next step to cut this is predicting the turn
+  from the tempo once it is steady.
+- **Speed ceiling.** A 30 frame-per-second webcam can follow about 5 to 6 strokes per second; fast shaking also
+  blurs the picture. Expect the shaker to work up to roughly 150 BPM.
+- **Punch direction.** Punches straight at the camera barely move in the picture. Punch downward.
+- The pinch thresholds were set from a hand model, not real hands yet. Turn on "Show shape scores" to tune.
+
+## Sounds
+
+`scripts/gesturesuggestor-sounds.py` builds the kit from physical models (bead shaker, drum head, plucked strings,
+bowl partials). Swap in recordings by overwriting the WAVs in `public/GestureSuggestor/sounds/`.
+
+## Files
+
+- `public/GestureSuggestor/engine.js`: everything that decides what plays (shape scores, turns, tempo, auto-play,
+  clicks). No camera, audio or page code, so it can be tested alone and ported to the plugin.
+- `public/GestureSuggestor/app.js`: camera, MediaPipe hand tracking, Tone.js sound, screen.
+- `public/GestureSuggestor/sim.js`: simulated hands.
+- `tests/gesturesuggestor.test.js`: `npx vitest run tests/gesturesuggestor.test.js`
+
+Libraries (loaded from jsDelivr at pinned versions): MediaPipe Tasks Vision 1.2.3, Tone.js 15.1.22,
+1€ Filter 1.3.0, lil-gui 0.21.0. The hand model comes from Google's MediaPipe model storage.
+
+## Next
+
+1. Real-hand tuning pass on the pinch and fist thresholds.
+2. The rest of the kit: open palm (clap), peace (hi-hat), point (woodblock), thumbs up (cowbell), shaka (ukulele),
+   OK 👌 (sound to be decided), prayer (singing bowl).
+3. Advanced mode: pointing hand height sets pitch on a selectable scale, the other hand sets tempo.
+4. Saved kits.
+5. Landing page at fv1tool.com/GestureSuggestor/ (the iframe will need `allow="camera"`).
