@@ -20,10 +20,13 @@ export const SLOTS = ['left', 'right'];
 
 export const DEFAULT_TUNING = {
   // Shape recognition
-  pinchTight: 0.25, // fingertip spread (hs) at or below which the pinch scores fully
-  pinchLoose: 0.5, // spread at or above which it scores zero
-  pinchReachMin: 0.85, // fingertips must sit at least this far from the wrist (hs), so a fist is not a pinch
-  pinchReachFull: 1.05,
+  // Italian pinch = fingers straight-ish (not curled like a fist) + the four fingertips gathered + thumb at the tips.
+  pinchTight: 0.32, // four fingertips: spread (hs from their center) at or below which they count as gathered
+  pinchLoose: 0.5, // spread at or above which they count as apart
+  pinchStraight: 0.8, // finger straightness (tip-to-knuckle distance / finger length) that counts as straight
+  pinchCurled: 0.6, // straightness at or below which a finger counts as curled (fist)
+  pinchThumbNear: 0.45, // thumb tip this close to the fingertips (hs) counts fully
+  pinchThumbFar: 0.75, // thumb tip this far away counts as not pinching
   latchOn: 0.6, // score needed to start holding a gesture
   latchOff: 0.35, // score below which a held gesture lets go
   latchOnTime: 0.07, // seconds above latchOn before it counts
@@ -121,25 +124,37 @@ export function classify(lm, mp, aspect, tuning = DEFAULT_TUNING, world = null) 
   const useWorld = world && world.length === 21;
   const p = useWorld ? world : handGeometry(lm, aspect).p;
   const size = useWorld ? dist(world[0], world[9]) || 1e-6 : handGeometry(lm, aspect).size;
-  // Italian pinch: all five fingertips bunched together, held away from the palm.
-  const c = { x: 0, y: 0, z: 0 };
-  for (const i of TIPS) { c.x += p[i].x / 5; c.y += p[i].y / 5; c.z += p[i].z / 5; }
-  let spread = 0;
-  for (const i of TIPS) spread = Math.max(spread, dist(p[i], c));
-  const bunched = ramp(spread / size, tuning.pinchLoose, tuning.pinchTight);
-  const reach = ramp(dist(c, p[0]) / size, tuning.pinchReachMin, tuning.pinchReachFull);
-  const pinch = bunched * reach;
-
-  // Fist: MediaPipe's own fist score, backed up by a curl check (fingertips no farther from the wrist than the knuckles).
   const scores = {};
   for (const g of mp || []) scores[g.categoryName] = Math.max(scores[g.categoryName] || 0, g.score);
-  let curl = 0;
-  for (const [tip, knuckle] of FINGERS) curl += ramp(dist(p[tip], p[0]) / dist(p[knuckle], p[0]), 1.35, 1.05) / 4;
+
+  // How straight each finger is: 1 = straight, about 0.4 = curled into a fist. Bending only at the big knuckle
+  // (fingers tipped forward, as in a pinch held up in front of you) keeps a finger straight by this measure.
+  let straight = 0;
+  for (const [tip, knuckle] of FINGERS) {
+    const length = dist(p[knuckle], p[knuckle + 1]) + dist(p[knuckle + 1], p[knuckle + 2]) + dist(p[knuckle + 2], p[tip]);
+    straight += dist(p[tip], p[knuckle]) / (length || 1e-6) / 4;
+  }
+  const extended = ramp(straight, tuning.pinchCurled, tuning.pinchStraight);
+
+  // Italian pinch: straight-ish fingers, the four fingertips gathered, and the thumb up at the fingertips.
+  const c = { x: 0, y: 0, z: 0 };
+  for (const [tip] of FINGERS) { c.x += p[tip].x / 4; c.y += p[tip].y / 4; c.z += p[tip].z / 4; }
+  let spread = 0;
+  for (const [tip] of FINGERS) spread = Math.max(spread, dist(p[tip], c));
+  spread /= size;
+  const gathered = ramp(spread, tuning.pinchLoose, tuning.pinchTight);
+  const thumbGap = dist(p[4], c) / size;
+  const thumb = ramp(thumbGap, tuning.pinchThumbFar, tuning.pinchThumbNear);
+  const flatHand = (scores.Open_Palm || 0) > 0.7 ? 0.3 : 1; // a flat hand with the fingers together is not a pinch
+  const pinch = extended * gathered * thumb * flatHand;
+
+  // Fist: MediaPipe's own fist score, backed up by curled fingers. A pinch always wins over a fist.
   const otherShape = ['Thumb_Up', 'Thumb_Down', 'Pointing_Up', 'Victory', 'ILoveYou', 'Open_Palm']
     .some((n) => (scores[n] || 0) > 0.6);
-  const fist = Math.max(scores.Closed_Fist || 0, otherShape ? 0 : curl * 0.9) * (1 - pinch);
+  const curl = 1 - ramp(straight, tuning.pinchCurled - 0.1, tuning.pinchStraight - 0.1);
+  const fist = Math.max(scores.Closed_Fist || 0, otherShape ? 0 : curl * 0.9) * (pinch >= 0.5 ? 0 : 1 - pinch);
 
-  return { pinch, fist, spread: spread / size, reach: dist(c, p[0]) / size };
+  return { pinch, fist, straight, spread, thumbGap };
 }
 
 // ---------------------------------------------------------------- holding a gesture (with hysteresis)

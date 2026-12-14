@@ -9,7 +9,7 @@ const MEDIAPIPE = `${CDN}/@mediapipe/tasks-vision@1.2.3`;
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task';
 const SIM = new URLSearchParams(location.search).has('sim');
 const LOOKAHEAD = 0.08; // seconds of auto-play and clicks scheduled ahead of time
-const STORE_KEY = 'gesturesuggestor.v2'; // v2: new pinch defaults, so older saved tuning is not reused
+const STORE_KEY = 'gesturesuggestor.v3'; // bumped when shape defaults change, so older saved tuning is not reused
 
 // Built-in sounds. "accent" plays on the first-direction stroke, "soft" on the way back (falls back to accent).
 const LIBRARY = {
@@ -328,7 +328,7 @@ function draw(now) {
     if (prefs.scores && hv.scores) {
       ctx2d.fillStyle = '#9b968d';
       ctx2d.font = `${11 * dpr}px ui-monospace, Menlo, monospace`;
-      ctx2d.fillText(`pinch ${hv.scores.pinch.toFixed(2)}  fist ${hv.scores.fist.toFixed(2)}  spread ${hv.scores.spread.toFixed(2)}  reach ${hv.scores.reach.toFixed(2)}`, pts[0][0], ly + 17 * dpr);
+      ctx2d.fillText(`pinch ${hv.scores.pinch.toFixed(2)}  fist ${hv.scores.fist.toFixed(2)}  straight ${hv.scores.straight.toFixed(2)}  tips ${hv.scores.spread.toFixed(2)}  thumb ${hv.scores.thumbGap.toFixed(2)}`, pts[0][0], ly + 17 * dpr);
     }
   }
 }
@@ -531,9 +531,11 @@ async function buildTuning() {
     savePrefs();
   });
   const s = gui.addFolder('Shapes');
-  s.add(tuning, 'pinchTight', 0.05, 0.6, 0.01).name('Pinch: fingertips together').onChange(save);
-  s.add(tuning, 'pinchLoose', 0.2, 1, 0.01).name('Pinch: fingertips apart').onChange(save);
-  s.add(tuning, 'pinchReachMin', 0.5, 1.6, 0.01).name('Pinch: reach from wrist').onChange(save);
+  s.add(tuning, 'pinchTight', 0.1, 0.6, 0.01).name('Pinch: tips together at').onChange(save);
+  s.add(tuning, 'pinchLoose', 0.2, 1, 0.01).name('Pinch: tips apart at').onChange(save);
+  s.add(tuning, 'pinchThumbFar', 0.3, 1.5, 0.01).name('Pinch: thumb too far at').onChange(save);
+  s.add(tuning, 'pinchStraight', 0.5, 1, 0.01).name('Pinch: fingers straight at').onChange(save);
+  s.add(tuning, 'pinchCurled', 0.3, 0.9, 0.01).name('Fist: fingers curled at').onChange(save);
   s.add(tuning, 'latchOn', 0.3, 0.95, 0.01).name('Shape on at score').onChange(save);
   s.add(tuning, 'latchOff', 0.1, 0.8, 0.01).name('Shape off below score').onChange(save);
   const v = gui.addFolder('View');

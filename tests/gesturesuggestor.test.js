@@ -51,6 +51,27 @@ describe('shape recognition', () => {
     const s = classify(flat, [{ categoryName: 'None', score: 0.7 }], ASPECT, DEFAULT_TUNING, world(pts));
     expect(s.pinch).toBeGreaterThan(0.8);
   });
+  it('the fingers-together pinch from the second real test scores as a pinch, even if MediaPipe calls it a fist', () => {
+    for (const tilt of [0, 65]) {
+      const pts = tilt ? tiltPalm(pose('together'), tilt) : pose('together');
+      const s = classify(place(pts, { center: [0.5, 0.55], aspect: ASPECT }), [{ categoryName: 'Closed_Fist', score: 0.8 }], ASPECT, DEFAULT_TUNING, world(pts));
+      expect(s.pinch).toBeGreaterThan(0.8);
+      expect(s.fist).toBe(0);
+    }
+  });
+  it('a flat hand with the fingers together and the thumb along the side is not a pinch', () => {
+    const pts = pose('flat');
+    for (const mpSays of ['Open_Palm', 'None']) {
+      const s = classify(place(pts, { center: [0.5, 0.55], aspect: ASPECT }), [{ categoryName: mpSays, score: 0.8 }], ASPECT, DEFAULT_TUNING, world(pts));
+      expect(s.pinch).toBeLessThan(0.3);
+    }
+  });
+  it('a fist is still a fist when judged from the real 3D points', () => {
+    const pts = pose('fist');
+    const s = classify(place(pts, { center: [0.5, 0.55], aspect: ASPECT }), [{ categoryName: 'None', score: 0.5 }], ASPECT, DEFAULT_TUNING, world(pts));
+    expect(s.pinch).toBeLessThan(0.1);
+    expect(s.fist).toBeGreaterThan(0.7);
+  });
   it('an open hand is neither', () => {
     const s = classify(lm('open'), [{ categoryName: 'Open_Palm', score: 0.9 }], ASPECT);
     expect(s.pinch).toBeLessThan(0.2);

@@ -38,6 +38,8 @@ Hand gestures as instruments. The gesture picks the sound and the motion plays i
 - Hit sounds trigger the moment a turn is seen; nothing is nudged onto the beat in "from motion" mode.
 - Feel only applies in easy mode, and the Amount slider is shared by all three feels.
 - Shapes are judged from MediaPipe's real 3D hand points, so a pinch held with the palm tilted still counts.
+- Pinch = fingers straight-ish (bending only at the big knuckles is fine) + the four fingertips gathered + thumb up at
+  the fingertips. Fist = curled fingers (or MediaPipe's fist call). A pinch always wins over a fist.
 
 ## Known limits
 
@@ -47,7 +49,7 @@ Hand gestures as instruments. The gesture picks the sound and the motion plays i
 - **Speed ceiling.** A 30 frame-per-second webcam can follow about 5 to 6 strokes per second; fast shaking also
   blurs the picture. Expect the shaker to work up to roughly 150 BPM.
 - **Punch direction.** Punches straight at the camera barely move in the picture. Punch downward.
-- The pinch thresholds were set from a hand model, not real hands yet. Turn on "Show shape scores" to tune.
+- The pinch thresholds were set from hand models shaped like the two real-test photos. Turn on "Show shape scores" to tune.
 
 ## Sounds
 
