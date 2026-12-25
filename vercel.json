@@ -2,9 +2,12 @@
   "framework": "vite",
   "redirects": [
     { "source": "/newtonscloister", "destination": "/NewtonsCloister/", "permanent": true },
-    { "source": "/newtonscloister/", "destination": "/NewtonsCloister/", "permanent": true }
+    { "source": "/newtonscloister/", "destination": "/NewtonsCloister/", "permanent": true },
+    { "source": "/living-wall", "destination": "/livingwall", "permanent": true },
+    { "source": "/living-wall/:path*", "destination": "/livingwall/:path*", "permanent": true }
   ],
   "rewrites": [
-    { "source": "/NewtonsCloister", "destination": "/NewtonsCloister/index.html" }
+    { "source": "/NewtonsCloister", "destination": "/NewtonsCloister/index.html" },
+    { "source": "/livingwall", "destination": "/livingwall/index.html" }
   ]
 }
